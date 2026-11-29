@@ -17,6 +17,7 @@ Run after `python -m scripts.aggregate_runs`. Output: results/environment/part<P
 Example:
   python scripts/energy_figures.py --part A
   python scripts/energy_figures.py --part C
+  python scripts/energy_figures.py --part A --member ABC --out-dir results_ABC/environment/partA
 """
 import argparse
 import sys
@@ -70,13 +71,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", required=True, help="coursework part, e.g. A or B")
     parser.add_argument("--run-log", default="logs/run_log.csv")
+    parser.add_argument("--member", default=None, help="only this member's runs (experiment-ID prefix, e.g. SHC)")
+    parser.add_argument("--out-dir", type=Path, default=None, help="default results/environment/part<P>/")
     args = parser.parse_args()
+    out_dir = args.out_dir.resolve() if args.out_dir else None
     experiment.enter_repo_root()
-    out = Path(f"results/environment/part{args.part}")
+    out = out_dir or Path(f"results/environment/part{args.part}")
     out.mkdir(parents=True, exist_ok=True)
     plotting.apply_style()
 
     log = pd.read_csv(args.run_log, dtype={"experiment_id": str, "evaluated_experiment_id": str})
+    if args.member:
+        log = log[log["experiment_id"].str.startswith((f"{args.member}_", f"{args.member}-"))]
     part = log[log["coursework_part"].astype(str) == args.part].set_index("experiment_id")
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")

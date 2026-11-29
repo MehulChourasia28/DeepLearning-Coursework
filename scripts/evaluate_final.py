@@ -51,11 +51,14 @@ def main():
     parser.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
     parser.add_argument("--part", default=None, help="default A/B/C from task")
     parser.add_argument("--member", default=None, help="only this member's runs (experiment-ID prefix)")
+    parser.add_argument("--results-dir", type=Path, default=Path("results"),
+                        help="the selection file goes to <results-dir>/selection/ (default results/)")
     parser.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
     parser.add_argument("--features", type=Path, default=data.DEFAULT_FEATURES)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     args.data_root, args.features = args.data_root.resolve(), args.features.resolve()
+    args.results_dir = args.results_dir.resolve()
     experiment.enter_repo_root()
     from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
 
@@ -87,7 +90,7 @@ def main():
                        "all_seeds": {str(r.get("seed")): r["validation_macro_f1"] for r in g}}
                  for key, g in sorted(groups.items())},
     }
-    selection_dir = Path("results/selection")
+    selection_dir = args.results_dir / "selection"
     selection_dir.mkdir(parents=True, exist_ok=True)
     selection_path = selection_dir / f"part{part}_{args.task}_median_validation_selection.json"
     if selection_path.exists():

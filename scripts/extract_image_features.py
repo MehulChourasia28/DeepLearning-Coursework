@@ -10,7 +10,17 @@ Output (in --out-dir, default data/crisismmd/features/):
   resnet18_imagenet1k_v1.json  metadata: versions, device, runtime, energy (if codecarbon is installed)
 
 Run once and reuse the cache for every image-only and fusion model.
+
+With --log-run the extraction is also recorded with the group run logger (templates/feature_extraction_config.json)
+as logs/runs/<member>_F_resnet18_features_<timestamp>_<hex>/, so it appears in the group run log and energy
+totals; the logger then does the energy tracking. Without it (default), a CodeCarbon total goes to the JSON only.
+The features are identical either way.
+
+Examples:
+  python scripts/extract_image_features.py --limit 64 --log-run --member ABC   # quick test
+  python scripts/extract_image_features.py --log-run --member ABC              # all images
 """
+import contextlib
 import argparse
 import csv
 import json
@@ -82,9 +92,15 @@ def main():
     parser.add_argument("--no-codecarbon", action="store_true", help="skip energy tracking")
     parser.add_argument("--country", default="GBR", help="ISO code for codecarbon's grid carbon intensity")
     parser.add_argument("--limit", type=int, default=None, help="debug: only encode the first N images")
+    parser.add_argument("--log-run", action="store_true", help="also record the run with the group run logger")
+    parser.add_argument("--member", default=os.environ.get("CRISISMMD_MEMBER"),
+                        help="experiment-ID prefix for --log-run (default: $CRISISMMD_MEMBER)")
     args = parser.parse_args()
+    if args.log_run and not args.member:
+        parser.error("--log-run needs --member or $CRISISMMD_MEMBER")
 
-    out_dir = args.out_dir or args.data_root / "features"
+    args.data_root = args.data_root.resolve()
+    out_dir = (args.out_dir or args.data_root / "features").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = required_images(args.data_root)
     if args.limit:
@@ -98,22 +114,38 @@ def main():
     loader = DataLoader(ImageFiles(args.data_root, paths, weights.transforms()), batch_size=args.batch_size,
                         num_workers=args.workers, pin_memory=args.device.startswith("cuda"))
 
-    tracker = start_tracker(not args.no_codecarbon, args.country)
-    started = time.perf_counter()
-    chunks = []
-    with torch.inference_mode():
-        for batch_index, batch in enumerate(loader, 1):
-            chunks.append(model(batch.to(args.device, non_blocking=True)).float().cpu().numpy())
-            if batch_index % 20 == 0 or batch_index == len(loader):
-                print(f"  {min(batch_index * args.batch_size, len(paths)):,}/{len(paths):,}", flush=True)
-    runtime = time.perf_counter() - started
-    emissions = tracker.stop() if tracker else None
-    features = np.concatenate(chunks).astype(np.float32)
-    assert features.shape == (len(paths), 512), features.shape
-    assert np.isfinite(features).all()
-
     suffix = f"_limit{args.limit}" if args.limit else ""
-    np.savez(out_dir / f"{NAME}{suffix}.npz", image=np.array(paths), features=features)
+    logger = contextlib.nullcontext(None)
+    if args.log_run:
+        from crisismmd import experiment
+        experiment.enter_repo_root()
+        from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
+        config = new_run_config(
+            "templates/feature_extraction_config.json", f"{args.member}_F_resnet18_features{suffix}",
+            run_type="debug" if args.limit else "final", batch_size=args.batch_size, country_iso_code=args.country,
+            notes=(f"{len(paths):,} unique images referenced by the prepared TSVs, on {args.device}; output "
+                   f"{experiment.relative(out_dir / (NAME + suffix + '.npz'))}. Deterministic inference, no seed."))
+        logger = RunLogger(config, root=experiment.LOG_ROOT, track_energy=not args.no_codecarbon)
+
+    with logger as run:
+        tracker = None if run is not None else start_tracker(not args.no_codecarbon, args.country)
+        started = time.perf_counter()
+        chunks = []
+        with torch.inference_mode():
+            for batch_index, batch in enumerate(loader, 1):
+                chunks.append(model(batch.to(args.device, non_blocking=True)).float().cpu().numpy())
+                if run is not None:
+                    run.progress(split="feature_extraction", examples=len(batch))
+                if batch_index % 20 == 0 or batch_index == len(loader):
+                    print(f"  {min(batch_index * args.batch_size, len(paths)):,}/{len(paths):,}", flush=True)
+        runtime = time.perf_counter() - started
+        emissions = tracker.stop() if tracker else None
+        features = np.concatenate(chunks).astype(np.float32)
+        assert features.shape == (len(paths), 512), features.shape
+        assert np.isfinite(features).all()
+        np.savez(out_dir / f"{NAME}{suffix}.npz", image=np.array(paths), features=features)
+    if run is not None:
+        print(run.describe())
     metadata = {
         "encoder": "torchvision resnet18, ImageNet IMAGENET1K_V1 weights, fc removed, eval mode, frozen",
         "preprocessing": str(weights.transforms()),
@@ -121,8 +153,11 @@ def main():
         "device": args.device,
         "device_name": torch.cuda.get_device_name(0) if args.device.startswith("cuda") else cpu_model(),
         "batch_size": args.batch_size, "runtime_seconds": round(runtime, 2),
-        "emissions_kgco2e": emissions, "carbon_country": args.country if tracker else None,
-        "energy_kwh": tracker.final_emissions_data.energy_consumed if tracker else None,
+        "emissions_kgco2e": run.summary.get("emissions_kgco2e") if run is not None else emissions,
+        "carbon_country": args.country if (tracker or run is not None) else None,
+        "energy_kwh": (run.summary.get("energy_kwh") if run is not None else
+                       tracker.final_emissions_data.energy_consumed if tracker else None),
+        "run_logger_experiment_id": run.summary["experiment_id"] if run is not None else None,
         "torch": torch.__version__, "torchvision": torchvision.__version__, "python": platform.python_version(),
     }
     (out_dir / f"{NAME}{suffix}.json").write_text(json.dumps(metadata, indent=2) + "\n")

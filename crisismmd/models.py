@@ -28,7 +28,8 @@ class TextCNN(nn.Module):
             h = torch.relu(conv(x))  # (batch, filters, time - k + 1)
             k = conv.kernel_size[0]
             # A window starting at t is valid if it lies inside the tweet; keep at least one window.
-            valid = (lengths - k + 1).clamp(min=1)
+            # lengths stay on the CPU (the BiLSTM's packing needs them there), so move them to h's device.
+            valid = (lengths.to(h.device) - k + 1).clamp(min=1)
             mask = torch.arange(h.size(2), device=h.device)[None, :] < valid[:, None]
             pooled.append(h.masked_fill(~mask[:, None, :], float("-inf")).amax(dim=2))
         return torch.cat(pooled, dim=1)

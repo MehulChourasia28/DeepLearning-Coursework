@@ -45,6 +45,8 @@ def overlap(frames, column, a, b):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
+    parser.add_argument("--report-dir", type=Path, default=Path(__file__).resolve().parents[1] / "results" / "partC",
+                        help="where the in-repo copy of the split report goes (default results/partC/)")
     parser.add_argument("--drop-overlap", action="store_true",
                         help="remove valid/test rows sharing tweet text or image content with an earlier split")
     args = parser.parse_args()
@@ -95,8 +97,7 @@ def main():
                 "informative_rate": round(float((group["label"] == "informative").mean()), 4),
                 "labels": group["label"].value_counts().to_dict(),
                 "official_split_rows": group["official_split"].value_counts().to_dict()}
-    for path in (out_dir / "split_report.json", Path(__file__).resolve().parents[1] / "results" / "partC"
-                 / "event_split_report.json"):
+    for path in (out_dir / "split_report.json", args.report_dir / "event_split_report.json"):
         path.parent.mkdir(parents=True, exist_ok=True)
         write_json(path, report)
 
@@ -113,7 +114,7 @@ def main():
         print(f"  {pair:14s} " + "  ".join(f"{column} {r['count']}" for column, r in result.items()))
     if dropped:
         print(f"dropped rows: {dropped}")
-    print(f"\nwrote {out_dir}/{{train,valid,test}}.tsv and split_report.json; copy in results/partC/")
+    print(f"\nwrote {out_dir}/{{train,valid,test}}.tsv and split_report.json; copy in {args.report_dir}/")
 
 
 if __name__ == "__main__":
