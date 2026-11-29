@@ -17,8 +17,17 @@ TASK_LABELS = {
     "humanitarian": ["affected_individuals", "infrastructure_and_utility_damage",
                      "rescue_volunteering_or_donation_effort", "other_relevant_information",
                      "not_humanitarian"],
+    # Part C2 (new disaster): Part A's informativeness labels regrouped by event
+    # (scripts/build_event_split.py writes prepared/event_shift/).
+    "event_shift": ["not_informative", "informative"],
 }
-POSITIVE_LABEL = {"informative": "informative"}
+POSITIVE_LABEL = {"informative": "informative", "event_shift": "informative"}
+# Part C2 event split, fixed by the brief: Mexico is never used for any choice.
+EVENT_SPLIT = {
+    "train": ["hurricane_harvey", "hurricane_irma", "hurricane_maria", "iraq_iran_earthquake", "srilanka_floods"],
+    "valid": ["california_wildfires"],
+    "test": ["mexico_earthquake"],
+}
 SPLITS = ("train", "valid", "test")
 
 

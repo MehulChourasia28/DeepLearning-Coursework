@@ -1,0 +1,4 @@
+SHC_C_majority_final_20261129T171118_8f6f6b8d: task=event_shift model=majority seed=- run_type=final device=cpu
+train rows 10,399, excluded (missing image) 0, vocab -
+majority class: informative
+val macro-F1 0.4355  val acc 0.7715

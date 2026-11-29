@@ -9,10 +9,14 @@ Same layout as the group's Part A notebook figures:
                              measured time (from the latest idle-baseline record on the same CPU)
   environmental_indicators.csv  macro-F1 per kWh and per kgCO2e, marginal emissions vs majority, idle share
 
+Part C records all share workflow_stage part_c_extension, so for Part C the first figure splits that stage
+by phase instead (debug, exploratory, final training, test evaluation).
+
 Run after `python -m scripts.aggregate_runs`. Output: results/environment/part<P>/
 
 Example:
   python scripts/energy_figures.py --part A
+  python scripts/energy_figures.py --part C
 """
 import argparse
 import sys
@@ -37,13 +41,17 @@ MODEL_COLORS = {
     "majority": "#2a78d6", "text_textcnn": "#eb6834", "image": "#1baf7a", "fusion_textcnn": "#eda100",
     "fusion_bilstm": "#e87ba4", "text_bilstm": "#6250d6", "fusion_textcnn_weighted_loss": "#008300",
     "fusion_textcnn_weighted_sampler": "#e34948",
+    # Part C2: the intervention shares Part B's intervention colour, the resampling ablation the sampler's.
+    "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
 }
+SUFFIXES = (("_weighted_loss", " + weighted loss"), ("_weighted_sampler", " + weighted sampler"),
+            ("_event_balanced", " + event-balanced sampling"), ("_uniform_resample", " + uniform resampling"))
 STAGES = ["development", "final_training", "evaluation", "part_c_extension", "artefact_production"]
 DONE = {"completed", "early-stopped"}
 
 
 def display_name(key):
-    for suffix, text in (("_weighted_loss", " + weighted loss"), ("_weighted_sampler", " + weighted sampler")):
+    for suffix, text in SUFFIXES:
         if key.endswith(suffix):
             return NAMES.get(key[: -len(suffix)], key[: -len(suffix)]) + text
     return NAMES.get(key, key)
@@ -51,8 +59,11 @@ def display_name(key):
 
 def model_order(key):
     base = ["majority", "text_textcnn", "text_bilstm", "image", "fusion_textcnn", "fusion_bilstm"]
-    stem = key.replace("_weighted_loss", "").replace("_weighted_sampler", "")
-    return (base.index(stem) if stem in base else len(base), key != stem, key)
+    stem, rank = key, 0
+    for i, (suffix, _) in enumerate(SUFFIXES, 1):
+        if key.endswith(suffix):
+            stem, rank = key[: -len(suffix)], i
+    return (base.index(stem) if stem in base else len(base), rank, key)
 
 
 def main():
@@ -70,12 +81,18 @@ def main():
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")
 
-    # ---- Figure 1: energy by workflow stage ------------------------------------------------------
-    stages = (part.groupby("workflow_stage")
+    # ---- Figure 1: energy by workflow stage (Part C: by phase within part_c_extension) -------------
+    by_phase = args.part.upper().startswith("C")
+    if by_phase:
+        part = part.assign(phase=np.where(part["activity"] == "evaluation", "test_evaluation",
+                                np.where(part["run_type"] == "final", "final_training", part["run_type"])))
+    group_col = "phase" if by_phase else "workflow_stage"
+    order = ["debug", "exploratory", "failed", "final_training", "test_evaluation"] if by_phase else STAGES
+    stages = (part.groupby(group_col)
               .agg(runs=("run_status", "size"), runtime=("runtime_seconds", "sum"), energy=("energy_kwh", "sum"),
                    low=("energy_kwh_low", "sum"), high=("energy_kwh_high", "sum"),
                    emissions=("emissions_kgco2e", "sum"))
-              .reindex([s for s in STAGES if s in set(part["workflow_stage"])]).sort_values("energy"))
+              .reindex([s for s in order if s in set(part[group_col])]).sort_values("energy"))
     fig, ax = plt.subplots(figsize=(8, 0.6 * len(stages) + 1.4))
     wh, y = stages["energy"] * 1000, np.arange(len(stages))
     ax.barh(y, wh, height=0.55, color=plotting.TEXT_2)
@@ -90,7 +107,7 @@ def main():
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Energy (Wh), whiskers = low/high uncertainty range")
     total = stages.sum()
-    ax.set_title(f"Part {args.part} energy by workflow stage: total {total['energy'] * 1000:.2f} Wh "
+    ax.set_title(f"Part {args.part} energy by {'phase (all part_c_extension)' if by_phase else 'workflow stage'}: total {total['energy'] * 1000:.2f} Wh "
                  f"({total['low'] * 1000:.2f}–{total['high'] * 1000:.2f}), {total['emissions'] * 1000:.2f} gCO₂e")
     fig.tight_layout()
     plotting.save(fig, out / "energy_by_stage.png")

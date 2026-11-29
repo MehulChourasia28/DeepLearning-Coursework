@@ -13,6 +13,11 @@ history.csv, metrics.json, predictions_valid.csv and best.pt (weights + vocabula
 Examples:
   python scripts/train.py --task humanitarian --model fusion --run-type debug --fraction 0.1 --max-epochs 2
   python scripts/train.py --task humanitarian --model fusion --imbalance weighted_loss --seed 1 --run-type final
+  python scripts/train.py --task event_shift --model fusion --sampling event_balanced --seed 0 --run-type final
+
+Sampling (Part C2): `shuffle` (default; the plain shuffled pass used everywhere else), `event_balanced`
+(sample with replacement so every training event is drawn equally often) or `uniform_resample` (the same
+sampler with equal weights per row: the ablation that isolates event balancing from resampling itself).
 
 Set your member prefix once per shell (first part of experiment IDs):
   export CRISISMMD_MEMBER=SHC
@@ -46,6 +51,8 @@ def parse_args():
     p.add_argument("--model", required=True, choices=["majority", "text", "image", "fusion"])
     p.add_argument("--text-encoder", default="textcnn", choices=["textcnn", "bilstm"])
     p.add_argument("--imbalance", default="none", choices=["none", "weighted_loss", "weighted_sampler"])
+    p.add_argument("--sampling", default="shuffle", choices=["shuffle", "event_balanced", "uniform_resample"],
+                   help="order of training rows per epoch (Part C2 intervention and ablation)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--run-type", required=True, choices=["debug", "exploratory", "final"])
     p.add_argument("--purpose", default="", help="short free-text reason for this run (stored as notes)")
@@ -53,7 +60,7 @@ def parse_args():
     p.add_argument("--rerun-reason", default=None, help="error, planned replication, changed configuration, ...")
     p.add_argument("--member", default=os.environ.get("CRISISMMD_MEMBER"),
                    help="member prefix for experiment IDs (default: $CRISISMMD_MEMBER)")
-    p.add_argument("--part", default=None, help="override coursework part (default A/B from task)")
+    p.add_argument("--part", default=None, help="override coursework part (default A/B/C from task)")
     # Data
     p.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
     p.add_argument("--features", type=Path, default=data.DEFAULT_FEATURES)
@@ -82,6 +89,8 @@ def parse_args():
         args.text_encoder = None
     if args.model == "majority" and args.imbalance != "none":
         p.error("--imbalance does not apply to the majority baseline")
+    if args.sampling != "shuffle" and (args.model == "majority" or args.imbalance == "weighted_sampler"):
+        p.error("--sampling needs a learned model and cannot be combined with --imbalance weighted_sampler")
     args.data_root, args.features = args.data_root.resolve(), args.features.resolve()
     return args
 
@@ -110,13 +119,14 @@ def main():
 
     if args.threads:
         torch.set_num_threads(args.threads)
-    part = args.part or {"informative": "A", "humanitarian": "B"}[args.task]
-    key = experiment.model_key(args.model, args.text_encoder, args.imbalance)
+    part = args.part or experiment.TASK_PART[args.task]
+    key = experiment.model_key(args.model, args.text_encoder, args.imbalance, args.sampling)
     majority = args.model == "majority"
     uses_image = args.model in ("image", "fusion")
     seed_tag = "" if majority else f"_seed{args.seed}"
     hyperparameters = {
         "model_key": key, "text_encoder": args.text_encoder, "imbalance": args.imbalance,
+        "sampling": args.sampling,
         "max_tokens": args.max_len, "min_freq": args.min_freq, "emb_dim": args.emb_dim,
         "head_hidden": args.hidden, "dropout": args.dropout, "weight_decay": args.weight_decay,
         "loss": "cross_entropy" + (" (class-weighted)" if args.imbalance == "weighted_loss" else ""),
@@ -170,6 +180,9 @@ def main():
                                                  args.max_len) for split in frames}
             train_labels = datasets["train"].tensors[3].numpy()
             hyperparameters.update(vocab_size=len(vocab) if vocab else None, excluded_rows=excluded)
+            if args.task == "event_shift":
+                hyperparameters["train_event_rows"] = frames["train"]["event_name"].value_counts().to_dict()
+                hyperparameters["valid_events"] = sorted(set(frames["valid"]["event_name"]))
             run.update(training_examples=len(train_labels), hyperparameters=hyperparameters)
             log(f"train rows {len(train_labels):,}, excluded (missing image) {excluded}, "
                 f"vocab {len(vocab) if vocab else '-'}")
@@ -177,7 +190,8 @@ def main():
             checkpoint = {"experiment_id": run.summary["experiment_id"], "labels": labels,
                           "vocab": vocab.itos if vocab else None, "config": {
                               "task": args.task, "model": args.model, "text_encoder": args.text_encoder,
-                              "imbalance": args.imbalance, "seed": None if majority else args.seed,
+                              "imbalance": args.imbalance, "sampling": args.sampling,
+                              "seed": None if majority else args.seed,
                               "emb_dim": args.emb_dim, "hidden": args.hidden, "dropout": args.dropout,
                               "max_len": args.max_len, "min_freq": args.min_freq}}
             if majority:
@@ -206,6 +220,22 @@ def main():
                 if args.imbalance == "weighted_sampler":
                     counts = np.maximum(np.bincount(train_labels, minlength=num_classes), 1)
                     sampler = WeightedRandomSampler(torch.as_tensor(1.0 / counts[train_labels], dtype=torch.double),
+                                                    len(train_labels), replacement=True, generator=generator)
+                    train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, sampler=sampler)
+                elif args.sampling != "shuffle":
+                    # Same mechanics for both options (with replacement, one training-set size per epoch);
+                    # only the per-row weights differ, so the ablation isolates event balancing.
+                    names, inverse, counts = np.unique(frames["train"]["event_name"].to_numpy(),
+                                                       return_inverse=True, return_counts=True)
+                    row_weights = (1.0 / counts[inverse] if args.sampling == "event_balanced"
+                                   else np.ones(len(train_labels)))
+                    shares = {str(n): round(float(row_weights[inverse == i].sum() / row_weights.sum()), 4)
+                              for i, n in enumerate(names)}
+                    hyperparameters["expected_event_share_per_epoch"] = shares
+                    run.update(hyperparameters=hyperparameters)
+                    log(f"sampling {args.sampling}: expected event share per epoch "
+                        + ", ".join(f"{n} {v:.1%}" for n, v in shares.items()))
+                    sampler = WeightedRandomSampler(torch.as_tensor(row_weights, dtype=torch.double),
                                                     len(train_labels), replacement=True, generator=generator)
                     train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, sampler=sampler)
                 else:

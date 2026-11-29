@@ -1,0 +1,14 @@
+SHC_C_text_textcnn_seed1_final_20261129T171359_cc21b5d6: task=event_shift model=text_textcnn seed=1 run_type=final device=cpu
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,138,862
+  epoch  1  train_loss 0.5617  val_loss 0.5865  val_macro_f1 0.5968  *
+  epoch  2  train_loss 0.4358  val_loss 0.6449  val_macro_f1 0.5959
+  epoch  3  train_loss 0.3363  val_loss 0.6759  val_macro_f1 0.5904
+  epoch  4  train_loss 0.2708  val_loss 0.7553  val_macro_f1 0.6053  *
+  epoch  5  train_loss 0.2201  val_loss 0.8650  val_macro_f1 0.5770
+  epoch  6  train_loss 0.1768  val_loss 0.7993  val_macro_f1 0.6162  *
+  epoch  7  train_loss 0.1437  val_loss 1.2058  val_macro_f1 0.5712
+  epoch  8  train_loss 0.1098  val_loss 1.0596  val_macro_f1 0.6069
+  epoch  9  train_loss 0.0918  val_loss 1.2318  val_macro_f1 0.6055
+selected epoch 6 (early_stopped)
+val macro-F1 0.6162  val acc 0.6753

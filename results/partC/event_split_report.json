@@ -1,0 +1,214 @@
+{
+  "description": "Part C2 event split of the agreed-label informativeness data (official splits pooled).",
+  "events": {
+    "train": [
+      "hurricane_harvey",
+      "hurricane_irma",
+      "hurricane_maria",
+      "iraq_iran_earthquake",
+      "srilanka_floods"
+    ],
+    "valid": [
+      "california_wildfires"
+    ],
+    "test": [
+      "mexico_earthquake"
+    ]
+  },
+  "drop_overlap": false,
+  "dropped_rows": {},
+  "rows": {
+    "train": 10399,
+    "valid": 1195,
+    "test": 1114
+  },
+  "expected_rows_in_brief": {
+    "train": 10399,
+    "valid": 1195,
+    "test": 1114
+  },
+  "matches_brief": {
+    "train": true,
+    "valid": true,
+    "test": true
+  },
+  "per_event": {
+    "srilanka_floods": {
+      "split": "train",
+      "rows": 859,
+      "share_of_split": 0.0826,
+      "informative_rate": 0.2654,
+      "labels": {
+        "not_informative": 631,
+        "informative": 228
+      },
+      "official_split_rows": {
+        "train": 674,
+        "test": 94,
+        "valid": 91
+      }
+    },
+    "iraq_iran_earthquake": {
+      "split": "train",
+      "rows": 500,
+      "share_of_split": 0.0481,
+      "informative_rate": 0.796,
+      "labels": {
+        "informative": 398,
+        "not_informative": 102
+      },
+      "official_split_rows": {
+        "train": 384,
+        "valid": 58,
+        "test": 58
+      }
+    },
+    "hurricane_harvey": {
+      "split": "train",
+      "rows": 3157,
+      "share_of_split": 0.3036,
+      "informative_rate": 0.7146,
+      "labels": {
+        "informative": 2256,
+        "not_informative": 901
+      },
+      "official_split_rows": {
+        "train": 2351,
+        "valid": 413,
+        "test": 393
+      }
+    },
+    "hurricane_maria": {
+      "split": "train",
+      "rows": 3101,
+      "share_of_split": 0.2982,
+      "informative_rate": 0.5834,
+      "labels": {
+        "informative": 1809,
+        "not_informative": 1292
+      },
+      "official_split_rows": {
+        "train": 2374,
+        "valid": 368,
+        "test": 359
+      }
+    },
+    "hurricane_irma": {
+      "split": "train",
+      "rows": 2782,
+      "share_of_split": 0.2675,
+      "informative_rate": 0.7243,
+      "labels": {
+        "informative": 2015,
+        "not_informative": 767
+      },
+      "official_split_rows": {
+        "train": 2116,
+        "valid": 342,
+        "test": 324
+      }
+    },
+    "california_wildfires": {
+      "split": "valid",
+      "rows": 1195,
+      "share_of_split": 1.0,
+      "informative_rate": 0.7715,
+      "labels": {
+        "informative": 922,
+        "not_informative": 273
+      },
+      "official_split_rows": {
+        "train": 863,
+        "test": 179,
+        "valid": 153
+      }
+    },
+    "mexico_earthquake": {
+      "split": "test",
+      "rows": 1114,
+      "share_of_split": 1.0,
+      "informative_rate": 0.7208,
+      "labels": {
+        "informative": 803,
+        "not_informative": 311
+      },
+      "official_split_rows": {
+        "train": 839,
+        "valid": 148,
+        "test": 127
+      }
+    }
+  },
+  "overlap": {
+    "train_vs_valid": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 1,
+        "examples": [
+          "3e2b29d160758ae9b3d8aadc95c58043ef2e4e23bdb8329decada67a4fa18121"
+        ]
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "train_vs_test": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 1,
+        "examples": [
+          "2153666b5586e2144406e164ffe2c27dcaef594e62198dc16e57d15cc9d11176"
+        ]
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "valid_vs_test": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 0,
+        "examples": []
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    }
+  }
+}

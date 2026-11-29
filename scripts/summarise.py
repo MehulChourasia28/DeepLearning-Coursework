@@ -10,18 +10,24 @@ For Part A it also selects examples where fusion helps (fusion right, unimodal m
 (fusion wrong, a unimodal model right), using the selected runs. For Part B it compares per-class F1/recall of
 plain cross-entropy vs the imbalance intervention (common vs rare classes) and picks the selected
 intervention run's most confident errors (rarest class first, then the most frequent confusions).
+For Part C2 (task event_shift: train on five events, validate on California, test on the unseen Mexico
+earthquake) it adds the fusion helps/fails examples, the training-event composition per sampling option and
+the generalisation gap: Part A models (which saw Mexico examples in training) vs C2 models on the same
+Mexico rows of the official test split.
 
 Output: results/summary/<task>/<run-type>/
   runs.csv, summary.csv, summary.md, selected_runs.json, literature_comparison.md,
   model_comparison.png, learning_curves_<config>.png, confusion_<config>.png,
   fusion_examples.csv / fusion_examples.png (Part A)
   class_tradeoff.csv / class_tradeoff.png, error_examples.csv / error_examples.png, confusion_pairs.csv (Part B)
+  training_composition.csv / .png, generalisation_gap.csv / .png, fusion_examples.* (Part C2, event_shift)
 
 Reads the group run-logger records in logs/runs/ (default; includes converted Part A runs), or the
 legacy results/runs/*/run.json with --source legacy. Test metrics come from the linked evaluation records.
 
 Example:
   python scripts/summarise.py --task informative --run-type final
+  python scripts/summarise.py --task event_shift --run-type final
 """
 import argparse
 import html
@@ -35,12 +41,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.ticker import PercentFormatter  # noqa: E402
 
 from crisismmd import data, experiment, plotting, tracking  # noqa: E402
+from crisismmd.metrics import compute_metrics  # noqa: E402
 from crisismmd.text import fix_mojibake  # noqa: E402
 
 DONE = {"completed", "early-stopped"}
 ORDER = ["majority", "text", "image", "fusion"]
+SAMPLING_ORDER = ["shuffle", "event_balanced", "uniform_resample"]
+SAMPLING_NAMES = {"event_balanced": "event-balanced sampling", "uniform_resample": "uniform resampling"}
 # Ofli et al. (2020), test accuracy. Literature values: kept separate from our runs.
 LITERATURE = {"informative": {"Text CNN": 0.808, "Image VGG16": 0.833, "Text + image fusion": 0.844},
               "humanitarian": {"Text CNN": 0.704, "Image VGG16": 0.768, "Text + image fusion": 0.784}}
@@ -52,6 +62,8 @@ def config_key(run):
         parts.append(run["text_encoder"])
     if run.get("imbalance", "none") != "none":
         parts.append(run["imbalance"])
+    if run.get("sampling", "shuffle") != "shuffle":
+        parts.append(run["sampling"])
     return "_".join(parts)
 
 
@@ -61,6 +73,8 @@ def config_label(run):
         name += " (" + {"textcnn": "TextCNN", "bilstm": "BiLSTM"}[run["text_encoder"]] + ")"
     if run.get("imbalance", "none") != "none":
         name += " + " + run["imbalance"].replace("_", " ")
+    if run.get("sampling", "shuffle") != "shuffle":
+        name += " + " + SAMPLING_NAMES[run["sampling"]]
     return name
 
 
@@ -111,6 +125,7 @@ def load_logged_runs(log_root, task, run_type, member):
         runs.append({
             "experiment_id": s["experiment_id"], "model": s["model"].split("_")[0],
             "text_encoder": hp.get("text_encoder"), "imbalance": hp.get("imbalance") or "none",
+            "sampling": hp.get("sampling") or "shuffle",
             "seed": s.get("seed"), "best_epoch": s.get("selected_epoch"), "epochs_completed": s.get("epochs_completed"),
             "trainable_params": s.get("trainable_parameters"), "train_time_s": s.get("runtime_seconds"),
             "energy_kwh": (s.get("energy_kwh") or 0) + ((ev or {}).get("energy_kwh") or 0),
@@ -136,7 +151,8 @@ def load_runs(source, results_dir, task, run_type, member):
     encoders = [None, "textcnn", "bilstm"]
     imbalances = ["none", "weighted_loss", "weighted_sampler"]
     return sorted(latest.values(), key=lambda r: (ORDER.index(r["model"]), encoders.index(r.get("text_encoder")),
-                                                  imbalances.index(r.get("imbalance", "none")), r["seed"] or 0))
+                                                  imbalances.index(r.get("imbalance", "none")),
+                                                  SAMPLING_ORDER.index(r.get("sampling", "shuffle")), r["seed"] or 0))
 
 
 def short_id(experiment_id):
@@ -223,6 +239,10 @@ def write_markdown(rows, task, split, path):
 
 
 def write_literature(rows, task, split, path):
+    if task not in LITERATURE:
+        path.write_text("# Literature comparison\n\nOfli et al. (2020) report the official random splits only; there "
+                        "is no published number for this event split, so no literature row is given.\n")
+        return
     lines = [f"# Comparison with Ofli et al. (2020) — accuracy only", "",
              "Published values use pretrained word vectors (text CNN) and VGG16 (image); they are literature",
              "values, not our runs. Our macro-F1 is reported separately in summary.md.", "",
@@ -443,6 +463,125 @@ def error_examples(selected, task, split, out_dir, model_key, compare_key, data_
                                 if compare_label else "")))
 
 
+def training_composition(out_dir, data_root):
+    """Part C2: share of each training event per epoch under plain/uniform sampling vs event balancing."""
+    train = data.load_split("event_shift", "train", data_root)
+    counts = train["event_name"].value_counts()  # largest first
+    events = list(counts.index)
+    rate = train.groupby("event_name")["label"].apply(lambda s: float((s == "informative").mean()))
+    shares = {"Shuffle / uniform resampling": counts / counts.sum(),
+              "Event-balanced sampling": pd.Series(1 / len(events), index=events)}
+    rows = []
+    for name, share in shares.items():
+        rows.append({"sampling": name, **{f"share_{e}": float(share[e]) for e in events},
+                     "expected_informative_rate": float((share * rate[events]).sum()),
+                     "expected_earthquake_share": float(share[[e for e in events if "earthquake" in e]].sum())})
+    pd.DataFrame(rows).to_csv(out_dir / "training_composition.csv", index=False)
+
+    plotting.apply_style()
+    fig, ax = plotting.plt.subplots(figsize=(11, 3.1))
+    y = np.arange(len(shares))
+    for i, (name, share) in enumerate(shares.items()):
+        left = 0.0
+        for j, event in enumerate(events):
+            width = float(share[event])
+            ax.barh(i, width, left=left, height=0.55, color=plotting.SERIES[j % len(plotting.SERIES)],
+                    edgecolor=plotting.SURFACE, linewidth=1.5, label=None if i else
+                    f"{event.replace('_', ' ')} (n={counts[event]:,}, {rate[event]:.0%} informative)")
+            if width > 0.035:  # small segments (Iraq-Iran, 4.8%) get a smaller label rather than none
+                ax.text(left + width / 2, i, f"{width:.0%}", ha="center", va="center",
+                        fontsize=9 if width > 0.06 else 7.5, color=plotting.TEXT, fontweight="semibold")
+            left += width
+    ax.set_yticks(y, [f"{name}\n(informative rate {r['expected_informative_rate']:.1%})"
+                      for name, r in zip(shares, rows)])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.grid(False)
+    ax.set_xlabel("Expected share of training draws per epoch")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=3, fontsize=8, frameon=False)
+    ax.set_title("Part C2 training data per epoch: source events (validation California, test Mexico earthquake "
+                 "never seen)", loc="left", fontsize=11)
+    fig.tight_layout()
+    plotting.save(fig, out_dir / "training_composition.png")
+
+
+def subset_macro_f1(frame, labels):
+    ids = {label: i for i, label in enumerate(labels)}
+    return compute_metrics(frame["label"].map(ids), frame["pred"].map(ids), labels)["macro_f1"]
+
+
+def generalisation_gap(groups, out_dir, data_root, member):
+    """Part C2: the same Mexico rows (official test split) scored by Part A models, which saw Mexico examples
+    in training, and by C2 models, which never did. Also the C2 score on all Mexico rows."""
+    labels = data.TASK_LABELS["event_shift"]
+    official_test = data.load_split("informative", "test", data_root)
+    rows_key = set(official_test.loc[official_test["event_name"] == "mexico_earthquake",
+                                     ["tweet_id", "image_id"]].itertuples(index=False, name=None))
+    part_a = {}
+    for run in load_logged_runs(experiment.LOG_ROOT, "informative", "final", member):
+        if "test" in run["metrics"]:
+            part_a.setdefault(config_key(run), []).append(run)
+    in_subset = lambda f: f[[k in rows_key for k in zip(f["tweet_id"], f["image_id"])]]
+    table = []
+    for key, group in groups.items():
+        unseen_sub = [subset_macro_f1(in_subset(read_predictions(r, "test")), labels) for r in group]
+        unseen_all = [r["metrics"]["test"]["macro_f1"] for r in group]
+        row = {"config": key, "model": group[0]["config_label"], "mexico_rows_in_official_test": len(rows_key)}
+        for name, values in (("unseen_same_rows", unseen_sub), ("unseen_all_mexico", unseen_all)):
+            row[f"{name}_mean"], row[f"{name}_std"] = mean_std(values)
+            row[f"{name}_seeds"] = " ".join(f"{v:.4f}" for v in values)
+        seen = [subset_macro_f1(read_predictions(r, "test").query("event_name == 'mexico_earthquake'"), labels)
+                for r in part_a.get(key, [])]
+        row["seen_same_rows_mean"], row["seen_same_rows_std"] = mean_std(seen)
+        row["seen_same_rows_seeds"] = " ".join(f"{v:.4f}" for v in seen)
+        row["part_a_all_events_test_mean"] = mean_std([r["metrics"]["test"]["macro_f1"] for r in part_a.get(key, [])])[0]
+        row["gap_seen_minus_unseen"] = (None if row["seen_same_rows_mean"] is None
+                                        else row["seen_same_rows_mean"] - row["unseen_same_rows_mean"])
+        table.append(row)
+    table = pd.DataFrame(table)
+    # Sampling noise of macro-F1 on the small shared subset: bootstrap over rows of the selected fusion run.
+    ci = None
+    if "fusion_textcnn" in groups:
+        frame = in_subset(read_predictions(median_run(groups["fusion_textcnn"]), "test"))
+        rng = np.random.default_rng(0)
+        boots = [subset_macro_f1(frame.iloc[rng.integers(0, len(frame), len(frame))], labels) for _ in range(2000)]
+        ci = np.percentile(boots, [2.5, 97.5])
+        table["subset_bootstrap_ci95_fusion_selected_run"] = f"{ci[0]:.3f}-{ci[1]:.3f}"
+    table.to_csv(out_dir / "generalisation_gap.csv", index=False)
+    print(f"generalisation gap on the {len(rows_key)} Mexico rows of the official test split "
+          f"(small subset: read with the seed spread)")
+    print(table[["config", "seen_same_rows_mean", "unseen_same_rows_mean", "gap_seen_minus_unseen",
+                 "unseen_all_mexico_mean"]].round(3).to_string(index=False))
+
+    plotting.apply_style()
+    fig, ax = plotting.plt.subplots(figsize=(10, 0.6 * len(table) + 1.9))
+    y = np.arange(len(table))
+    series = [("seen_same_rows", f"Part A model, Mexico seen in training ({len(rows_key)} official-test rows)",
+               plotting.SERIES[0], -0.15),
+              ("unseen_same_rows", f"C2 model, Mexico unseen (same {len(rows_key)} rows)", plotting.SERIES[1], 0.0),
+              ("unseen_all_mexico", "C2 model, Mexico unseen (all 1,114 rows)", plotting.SERIES[2], 0.15)]
+    for name, label, color, offset in series:
+        means = pd.to_numeric(table[f"{name}_mean"], errors="coerce")
+        stds = pd.to_numeric(table[f"{name}_std"], errors="coerce")
+        ok = means.notna().to_numpy()
+        ax.errorbar(means[ok], y[ok] + offset, xerr=stds[ok], fmt="o", color=color, markersize=7,
+                    markeredgecolor=plotting.SURFACE, markeredgewidth=1.2, elinewidth=1, capsize=2, label=label)
+    ax.set_yticks(y, table["model"])
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Mexico earthquake macro-F1 (mean ± std over seeds)")
+    ax.set_title("Seen vs unseen disaster: the same Mexico tweets, with and without Mexico in training",
+                 loc="left", fontsize=11, pad=24 if ci is not None else 6)
+    if ci is not None:
+        ax.text(0, 1.015, f"Noise on {len(rows_key)} rows: one run's 95% bootstrap interval spans {ci[0]:.2f}–{ci[1]:.2f}, "
+                f"so gaps below ~{(ci[1] - ci[0]) / 2:.2f} cannot be detected.", transform=ax.transAxes,
+                fontsize=8.5, color=plotting.TEXT_2, va="bottom")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=8, frameon=False)
+    fig.tight_layout()
+    plotting.save(fig, out_dir / "generalisation_gap.png")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
@@ -509,13 +648,17 @@ def main():
                                   f"{group[0]['config_label']} — {split} confusion matrix\n"
                                   f"{short_id(run['experiment_id'])} (seed {run['seed']}, median val macro-F1)",
                                   out_dir / f"confusion_{key}.png")
-    if args.task == "informative":
-        fusion_examples(selected, args.task, split, out_dir, args.fusion_config, args.data_root)
-    else:
+    if args.task == "humanitarian":
         class_tradeoff(groups, args.task, split, out_dir, args.base_config, args.imbalance_config, args.data_root)
         error_examples(selected, args.task, split, out_dir,
                        args.imbalance_config if args.imbalance_config in selected else args.base_config,
                        args.base_config, args.data_root)
+    else:
+        fusion_examples(selected, args.task, split, out_dir, args.fusion_config, args.data_root)
+    if args.task == "event_shift":
+        training_composition(out_dir, args.data_root)
+        if split == "test":
+            generalisation_gap(groups, out_dir, args.data_root, args.member)
     print((out_dir / "summary.md").read_text())
 
 

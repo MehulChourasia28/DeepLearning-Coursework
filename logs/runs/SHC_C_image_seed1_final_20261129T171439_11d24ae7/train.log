@@ -1,0 +1,9 @@
+SHC_C_image_seed1_final_20261129T171439_11d24ae7: task=event_shift model=image seed=1 run_type=final device=cpu
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+  epoch  1  train_loss 0.5094  val_loss 0.4153  val_macro_f1 0.7501  *
+  epoch  2  train_loss 0.4598  val_loss 0.4158  val_macro_f1 0.7396
+  epoch  3  train_loss 0.4501  val_loss 0.4366  val_macro_f1 0.7395
+  epoch  4  train_loss 0.4395  val_loss 0.4280  val_macro_f1 0.7441
+selected epoch 1 (early_stopped)
+val macro-F1 0.7501  val acc 0.8268

@@ -1,0 +1,16 @@
+SHC_C_fusion_textcnn_event_balanced_seed0_final_20261129T171247_12e2a394: task=event_shift model=fusion_textcnn_event_balanced seed=0 run_type=final device=cpu
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.3974  val_loss 0.5331  val_macro_f1 0.6919  *
+  epoch  2  train_loss 0.2568  val_loss 0.4703  val_macro_f1 0.7064  *
+  epoch  3  train_loss 0.1970  val_loss 0.5327  val_macro_f1 0.6882
+  epoch  4  train_loss 0.1679  val_loss 0.6763  val_macro_f1 0.6604
+  epoch  5  train_loss 0.1407  val_loss 0.5385  val_macro_f1 0.7203  *
+  epoch  6  train_loss 0.1200  val_loss 0.5782  val_macro_f1 0.6989
+  epoch  7  train_loss 0.1051  val_loss 0.5816  val_macro_f1 0.7256  *
+  epoch  8  train_loss 0.0895  val_loss 0.6359  val_macro_f1 0.7225
+  epoch  9  train_loss 0.0706  val_loss 0.7851  val_macro_f1 0.6917
+  epoch 10  train_loss 0.0727  val_loss 0.6544  val_macro_f1 0.7194
+selected epoch 7 (early_stopped)
+val macro-F1 0.7256  val acc 0.8075

@@ -1,0 +1,8 @@
+SHC_C_fusion_textcnn_uniform_resample_seed0_debug_20261129T170436_722df924: task=event_shift model=fusion_textcnn_uniform_resample seed=0 run_type=debug device=cpu
+train rows 1,040, excluded (missing image) 0, vocab 1317
+trainable parameters: 531,118
+sampling uniform_resample: expected event share per epoch hurricane_harvey 33.9%, hurricane_irma 25.7%, hurricane_maria 28.3%, iraq_iran_earthquake 3.9%, srilanka_floods 8.2%
+  epoch  1  train_loss 0.6703  val_loss 0.5207  val_macro_f1 0.7440  *
+  epoch  2  train_loss 0.4931  val_loss 0.4313  val_macro_f1 0.7377
+selected epoch 1 (max_epochs)
+val macro-F1 0.7440  val acc 0.8209

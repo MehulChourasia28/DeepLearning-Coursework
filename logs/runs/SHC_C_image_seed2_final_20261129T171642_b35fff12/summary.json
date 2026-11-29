@@ -1,0 +1,185 @@
+{
+  "experiment_id": "SHC_C_image_seed2_final_20261129T171642_b35fff12",
+  "coursework_part": "C",
+  "task": "binary_informativeness_event_shift",
+  "activity": "training",
+  "workflow_stage": "part_c_extension",
+  "run_type": "final",
+  "model": "image",
+  "seed": 2,
+  "training_examples": 10399,
+  "dataset_fraction": 1.0,
+  "batch_size": 64,
+  "max_epochs": 20,
+  "early_stopping_patience": 3,
+  "optimizer": "Adam",
+  "initial_lr": 0.001,
+  "scheduler": null,
+  "hyperparameters": {
+    "model_key": "image",
+    "text_encoder": null,
+    "imbalance": "none",
+    "sampling": "shuffle",
+    "max_tokens": 64,
+    "min_freq": 2,
+    "emb_dim": 128,
+    "head_hidden": 256,
+    "dropout": 0.5,
+    "weight_decay": 0.0,
+    "loss": "cross_entropy",
+    "selection": "best validation macro-F1",
+    "member": "SHC",
+    "code": "crisismmd package + scripts/train.py",
+    "vocab_size": null,
+    "excluded_rows": 0,
+    "train_event_rows": {
+      "hurricane_harvey": 3157,
+      "hurricane_maria": 3101,
+      "hurricane_irma": 2782,
+      "srilanka_floods": 859,
+      "iraq_iran_earthquake": 500
+    },
+    "valid_events": [
+      "california_wildfires"
+    ]
+  },
+  "country_iso_code": "GBR",
+  "tracking_mode": "machine",
+  "measurement_method_file": "templates/measurement_method.json",
+  "missing_measurements": "",
+  "measure_power_secs": 5,
+  "measurement_boundary": "Loading the prepared TSVs and cached image features, tokenisation and training-only vocabulary, model construction, training, per-epoch validation, best-epoch validation predictions and checkpoint saving; excludes feature extraction (own record), dataset download and test evaluation (separate evaluation record). CodeCarbon machine mode measures the whole computer, so the idle desktop, display output and any other open programs are included; see the idle-baseline run for this fixed background draw.",
+  "cache_used": true,
+  "cache_path": "data/crisismmd/features/resnet18_imagenet1k_v1.npz",
+  "checkpoint_used": false,
+  "checkpoint_input_path": null,
+  "evaluated_experiment_id": null,
+  "reuse_notes": "Frozen ResNet18 features reused from the cached .npz; no image decoding or ResNet18 inference.",
+  "rerun_of": null,
+  "rerun_reason": null,
+  "engineering_estimate_inputs": null,
+  "notes": "C2 baseline",
+  "measurement_method_id": "M1_codecarbon332_rapl_nvml_neso_2025-11_2026-10",
+  "carbon_intensity_gco2e_per_kwh": 122,
+  "carbon_intensity_source": "NESO Carbon Intensity API (api.carbonintensity.org.uk/intensity/stats), Great Britain national half-hourly actual intensity; mean of monthly averages Nov 2025 to Oct 2026 weighted by days = 121.7, rounded to 122 gCO2/kWh. National 12-month average, NOT time-specific or regional. NESO reports direct generation CO2, not life-cycle CO2e, and excludes transmission/distribution losses; this is covered by the upper bound.",
+  "carbon_intensity_type": "national_12_month_average",
+  "carbon_intensity_range_gco2e_per_kwh": [
+    94,
+    237.589
+  ],
+  "carbon_intensity_range_source": "Low: lowest NESO monthly national average in the same 12 months (Apr 2026, 94 g/kWh). High: CodeCarbon 3.3.2 bundled UK (GBR) annual intensity for 2023 (237.589 g/kWh, global_energy_mix.json), a higher mix-based estimate that brackets the CO2 vs CO2e and older-grid-mix methodology differences.",
+  "pue": 1.0,
+  "pue_source": "Personal desktop, no data-centre cooling or facility overhead; PUE fixed at 1.0.",
+  "component_energy_factors": {
+    "gpu_measured": [
+      0.95,
+      1.05
+    ],
+    "cpu_measured": [
+      0.9,
+      1.1
+    ],
+    "cpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "gpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "ram_estimated": [
+      0.25,
+      1.0
+    ],
+    "unknown": [
+      0.5,
+      2.0
+    ],
+    "none": [
+      1.0,
+      1.0
+    ]
+  },
+  "unmeasured_overhead_factor": [
+    1.0,
+    1.25
+  ],
+  "uncertainty_basis": "Each component's energy is multiplied by a low/high factor chosen by how it was obtained. GPU (NVIDIA NVML board energy counter) +/-5%. CPU from the RAPL package energy counter +/-10% (AMD RAPL is the processor's own model, not a wall-socket meter). CPU estimated from load x TDP if RAPL is unreadable 0.5x to 2x. RAM is always a CodeCarbon heuristic (5 W per guessed DIMM; 4 DIMMs = 20 W for 30.5 GB) and two DDR5 modules can draw about 5 W, so 0.25x to 1x. The total is then multiplied by 1.0 to 1.25 for unmetered motherboard, storage, fans and PSU conversion loss. Emissions bounds combine the energy bounds with the carbon-intensity range. These are stated engineering assumptions, not statistical confidence intervals.",
+  "measurement_exclusions": "Monitor, network equipment, room lighting, embodied/manufacturing carbon, dataset download and centrally prepared resources. Wall-socket losses are not metered; they are covered only by the uncertainty upper bound.",
+  "run_status": "early-stopped",
+  "original_run_type": null,
+  "failure_reason": null,
+  "started_at": "2026-11-29T17:16:42.159957+00:00",
+  "finished_at": "2026-11-29T17:16:49.625230+00:00",
+  "epochs_completed": 8,
+  "selected_epoch": 5,
+  "stopping_point": {
+    "split": "train",
+    "epoch": 8,
+    "batch": 163
+  },
+  "runtime_seconds": 7.465281427997979,
+  "tracker_duration_seconds": 6.311219716008054,
+  "energy_kwh": 8.4004429976372e-05,
+  "energy_kwh_low": 6.421598545486004e-05,
+  "energy_kwh_high": 0.00011331609092445866,
+  "emissions_kgco2e": 1.0248540457117384e-05,
+  "emissions_kgco2e_low": 6.036302632756844e-06,
+  "emissions_kgco2e_high": 2.6922656726651207e-05,
+  "uncertainty_factors_applied": {
+    "cpu": {
+      "factor_key": "cpu_measured",
+      "low": 0.9,
+      "high": 1.1
+    },
+    "gpu": {
+      "factor_key": "none",
+      "low": 1.0,
+      "high": 1.0
+    },
+    "ram": {
+      "factor_key": "ram_estimated",
+      "low": 0.25,
+      "high": 1.0
+    },
+    "unmeasured_overhead": {
+      "low": 1.0,
+      "high": 1.25
+    },
+    "carbon_intensity_gco2e_per_kwh": {
+      "low": 94,
+      "high": 237.589
+    }
+  },
+  "cpu_energy_kwh": 6.648442763194928e-05,
+  "gpu_energy_kwh": 0.0,
+  "ram_energy_kwh": 1.7520002344422713e-05,
+  "cpu_energy_status": "measured",
+  "gpu_energy_status": "none",
+  "ram_energy_status": "estimated",
+  "measurement_method": "CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: measured (intel_rapl package energy counter); GPU: none (no GPU tracked); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)",
+  "cpu_power_w_avg": 12.610703103306546,
+  "gpu_power_w_avg": 0.0,
+  "ram_power_w_avg": 10.0,
+  "cpu_utilisation_fraction": 0.3875,
+  "gpu_utilisation_fraction": 0.0,
+  "f1_scale": "0-1",
+  "validation_macro_f1": 0.757715701734625,
+  "test_macro_f1": null,
+  "checkpoint_path": "logs/runs/SHC_C_image_seed2_final_20261129T171642_b35fff12/best.pt",
+  "predictions_path": "logs/runs/SHC_C_image_seed2_final_20261129T171642_b35fff12/predictions_valid.csv",
+  "training_examples_processed": 83192,
+  "examples_processed": 0,
+  "execution_device": "cpu",
+  "cpu_model": "13th Gen Intel(R) Core(TM) i5-13500H",
+  "gpu_model": "N/A",
+  "device_count": 1,
+  "ram_gb": 15.213569641113281,
+  "os": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+  "tracker_name": "CodeCarbon",
+  "tracker_version": "3.3.2",
+  "torch_version": "2.10.0+cpu",
+  "tensorboard_version": "2.20.0",
+  "trainable_parameters": 131842,
+  "cache_output_paths": []
+}

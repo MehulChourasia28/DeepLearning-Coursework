@@ -9,7 +9,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOG_ROOT = "logs/runs"  # relative, so stored paths never contain a home directory
-TASK_NAMES = {"informative": "binary_informativeness", "humanitarian": "five_class_humanitarian"}
+TASK_NAMES = {"informative": "binary_informativeness", "humanitarian": "five_class_humanitarian",
+              "event_shift": "binary_informativeness_event_shift"}
+TASK_PART = {"informative": "A", "humanitarian": "B", "event_shift": "C"}  # default coursework part per task
 MACHINE_NOTE = ("CodeCarbon machine mode measures the whole computer, so the idle desktop, display output "
                 "and any other open programs are included; see the idle-baseline run for this fixed "
                 "background draw.")
@@ -35,11 +37,14 @@ def relative(path):
     return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.name
 
 
-def model_key(model, text_encoder=None, imbalance="none"):
-    """Short configuration name, e.g. 'fusion_textcnn' or 'fusion_textcnn_weighted_loss'."""
+def model_key(model, text_encoder=None, imbalance="none", sampling="shuffle"):
+    """Short configuration name, e.g. 'fusion_textcnn', 'fusion_textcnn_weighted_loss' or
+    'fusion_textcnn_event_balanced' (plain shuffling adds nothing, so Part A/B keys are unchanged)."""
     parts = [model] + ([text_encoder] if model in ("text", "fusion") and text_encoder else [])
     if imbalance and imbalance != "none":
         parts.append(imbalance)
+    if sampling and sampling != "shuffle":
+        parts.append(sampling)
     return "_".join(parts)
 
 

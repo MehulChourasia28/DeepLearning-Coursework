@@ -10,6 +10,10 @@ Order matters (coursework rule: choose confusion-matrix runs before inspecting t
 
 Example:
   python scripts/evaluate_final.py --task humanitarian
+  python scripts/evaluate_final.py --task event_shift      # Part C2: test = Mexico earthquake
+
+Part C evaluation records are filed under workflow_stage part_c_extension, so the whole extension
+(development, final training and its test evaluation) is one stage in the group energy totals.
 """
 import argparse
 import json
@@ -45,7 +49,7 @@ def median_run(runs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
-    parser.add_argument("--part", default=None, help="default A/B from task")
+    parser.add_argument("--part", default=None, help="default A/B/C from task")
     parser.add_argument("--member", default=None, help="only this member's runs (experiment-ID prefix)")
     parser.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
     parser.add_argument("--features", type=Path, default=data.DEFAULT_FEATURES)
@@ -55,7 +59,8 @@ def main():
     experiment.enter_repo_root()
     from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
 
-    part = args.part or {"informative": "A", "humanitarian": "B"}[args.task]
+    part = args.part or experiment.TASK_PART[args.task]
+    stage = {"workflow_stage": "part_c_extension"} if part.upper().startswith("C") else {}
     task_name = experiment.TASK_NAMES[args.task]
     records = load_records(experiment.LOG_ROOT)
     training = [r for r in records if r.get("activity") == "training" and r.get("run_type") == "final"
@@ -118,7 +123,7 @@ def main():
             measurement_boundary=experiment.EVAL_BOUNDARY,
             reuse_notes="Reuses the selected checkpoint of the linked training run"
                         + (" and cached image features." if uses_image else "; no image features used."),
-            notes="Test evaluation after the median-validation selection was recorded.",
+            notes="Test evaluation after the median-validation selection was recorded.", **stage,
         )
         with RunLogger(config, root=experiment.LOG_ROOT) as run:
             checkpoint = torch.load(r["checkpoint_path"], map_location="cpu", weights_only=True)

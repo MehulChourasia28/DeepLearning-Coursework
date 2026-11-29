@@ -1,0 +1,66 @@
+{
+  "selected_at": "2026-11-29T17:26:39.528336+00:00",
+  "rule": "median validation macro-F1 across seeds (lower middle for even counts; majority has one run)",
+  "test_results_inspected_before_selection": false,
+  "runs_already_test_evaluated": [],
+  "runs": {
+    "fusion_textcnn": {
+      "experiment_id": "SHC_C_fusion_textcnn_seed2_final_20261129T171651_cd50ebb9",
+      "seed": 2,
+      "validation_macro_f1": 0.7466287317388548,
+      "all_seeds": {
+        "0": 0.7312789955884723,
+        "1": 0.7496085048192505,
+        "2": 0.7466287317388548
+      }
+    },
+    "fusion_textcnn_event_balanced": {
+      "experiment_id": "SHC_C_fusion_textcnn_event_balanced_seed2_final_20261129T171741_7f16e4d4",
+      "seed": 2,
+      "validation_macro_f1": 0.7397329753114046,
+      "all_seeds": {
+        "0": 0.725593440999345,
+        "1": 0.7722142263572267,
+        "2": 0.7397329753114046
+      }
+    },
+    "fusion_textcnn_uniform_resample": {
+      "experiment_id": "SHC_C_fusion_textcnn_uniform_resample_seed1_final_20261129T171540_e30b6b13",
+      "seed": 1,
+      "validation_macro_f1": 0.7473023715415019,
+      "all_seeds": {
+        "0": 0.7489539748953975,
+        "1": 0.7473023715415019,
+        "2": 0.7324022710587408
+      }
+    },
+    "image": {
+      "experiment_id": "SHC_C_image_seed1_final_20261129T171439_11d24ae7",
+      "seed": 1,
+      "validation_macro_f1": 0.7500810785416168,
+      "all_seeds": {
+        "0": 0.7473517682824586,
+        "1": 0.7500810785416168,
+        "2": 0.757715701734625
+      }
+    },
+    "majority": {
+      "experiment_id": "SHC_C_majority_final_20261129T171118_8f6f6b8d",
+      "seed": null,
+      "validation_macro_f1": 0.43552196504487484,
+      "all_seeds": {
+        "None": 0.43552196504487484
+      }
+    },
+    "text_textcnn": {
+      "experiment_id": "SHC_C_text_textcnn_seed0_final_20261129T171123_b18a9985",
+      "seed": 0,
+      "validation_macro_f1": 0.6263681418128996,
+      "all_seeds": {
+        "0": 0.6263681418128996,
+        "1": 0.616195830684467,
+        "2": 0.6315808178405633
+      }
+    }
+  }
+}
