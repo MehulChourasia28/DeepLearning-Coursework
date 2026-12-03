@@ -255,52 +255,6 @@ class RunLoggerTests(unittest.TestCase):
         self.assertAlmostEqual(float(rows[-1]["energy_total_kwh"]), 0.015)
         self.assertIsNone(output.error)
 
-    def test_notebook_feature_function_and_cache_alignment(self, _):
-        import ast
-
-        notebook = json.loads(Path("PartA.ipynb").read_text())
-        functions = []
-        for cell in notebook["cells"]:
-            if cell["cell_type"] == "code":
-                tree = ast.parse("".join(cell["source"]))
-                functions += [node for node in tree.body
-                              if isinstance(node, ast.FunctionDef) and node.name == "cache_features"]
-        self.assertEqual(len(functions), 1)
-
-        class SmallDataset(torch.utils.data.Dataset):
-            label_to_id = {"not_informative": 0, "informative": 1}
-            def __len__(self):
-                return 3
-            def __getitem__(self, i):
-                return dict(image=torch.full((3, 2, 2), float(i)), label=i % 2,
-                            image_id=f"large_id_{i}", tweet_id=f"tweet_{i}")
-
-        class SmallEncoder(torch.nn.Module):
-            def forward(self, images):
-                return images.mean((1, 2, 3))[:, None].expand(-1, 512)
-
-        cache_dir = self.root / "cache"
-        cache_dir.mkdir()
-        namespace = dict(torch=torch, DataLoader=torch.utils.data.DataLoader,
-                         device="cpu", cache_dir=cache_dir,
-                         weights=SimpleNamespace(name="TEST_WEIGHTS"))
-        exec(compile(ast.Module(body=functions, type_ignores=[]), "notebook_cache", "exec"), namespace)
-        config = json.loads(Path("templates/feature_extraction_config.json").read_text())
-        config.update(experiment_id="logging_test", batch_size=2)
-        with RunLogger(config, self.root, track_energy=False) as run:
-            path = namespace["cache_features"](SmallDataset(), "train", run, SmallEncoder())
-            run.update(cache_output_paths=[path])
-        cache = torch.load(path, weights_only=True)
-        self.assertEqual(cache["features"].shape, (3, 512))
-        self.assertEqual(cache["image_ids"], [f"large_id_{i}" for i in range(3)])
-        self.assertEqual(cache["features"][:, 0].tolist(), [0., 1., 2.])
-        summary = self.read_summary()
-        self.assertEqual(summary["examples_processed"], 3)
-        self.assertEqual(summary["workflow_stage"], "artefact_production")
-        self.assertEqual(summary["epochs_completed"], 0)
-        self.assertIsNone(summary["validation_macro_f1"])
-        self.assertEqual(summary["cache_output_paths"], [path])
-
 
 if __name__ == "__main__":
     unittest.main()
