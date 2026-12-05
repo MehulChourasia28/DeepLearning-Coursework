@@ -99,7 +99,10 @@ def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
     torch.use_deterministic_algorithms(True, warn_only=True)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 def predictions_frame(frame, split, labels, probs):
@@ -195,11 +198,13 @@ def main():
                               "emb_dim": args.emb_dim, "hidden": args.hidden, "dropout": args.dropout,
                               "max_len": args.max_len, "min_freq": args.min_freq}}
             if majority:
+                run.mark_training_start()
                 majority_id = int(np.bincount(train_labels, minlength=num_classes).argmax())
                 run.progress(split="train", examples=len(train_labels))
                 probs = np.zeros((len(datasets["valid"]), num_classes), dtype=np.float32)
                 probs[:, majority_id] = 1.0
                 checkpoint["majority_class"] = labels[majority_id]
+                run.mark_training_end()
                 run.update(trainable_parameters=0)
                 log(f"majority class: {labels[majority_id]}")
             else:
@@ -243,6 +248,7 @@ def main():
                                               generator=generator)
                 val_loader = DataLoader(datasets["valid"], batch_size=256)
                 optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+                run.mark_training_start() # time before this is setup: data, vocabulary, model construction
                 best_state, history, best_epoch, stop_reason = fit(
                     model, train_loader, val_loader, criterion, optimizer, device, args.max_epochs,
                     args.patience, log,
@@ -251,6 +257,7 @@ def main():
                     on_epoch=lambda epoch, row: run.log_epoch(
                         epoch, train_loss=row["train_loss"], valid_loss=row["val_loss"],
                         valid_macro_f1=row["val_macro_f1"], optimizer=optimizer))
+                run.mark_training_end() # all epochs incl. per-epoch validation
                 if stop_reason == "early_stopped":
                     run.early_stop()
                 model.load_state_dict(best_state)

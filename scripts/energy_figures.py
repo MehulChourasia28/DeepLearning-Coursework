@@ -220,7 +220,7 @@ def main():
         "Macro-F1 per kWh": [None if k == "majority" else r["f1"] / r["energy"] for k, r in per_model.iterrows()],
         "Macro-F1 per kgCO2e": [None if k == "majority" else r["f1"] / r["emissions"] for k, r in per_model.iterrows()],
         "Marginal gCO2e per +0.01 macro-F1 vs majority": [
-            None if base is None or k == "majority" else
+            None if base is None or k == "majority" or r["f1"] <= base["f1"] else
             1000 * (r["emissions"] - base["emissions"]) / ((r["f1"] - base["f1"]) * 100)
             for k, r in per_model.iterrows()],
         "Idle-draw share of energy": [

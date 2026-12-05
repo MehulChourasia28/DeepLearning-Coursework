@@ -108,11 +108,11 @@ def main():
     print(f"Encoding {len(paths):,} images on {args.device}", flush=True)
 
     weights = ResNet18_Weights.IMAGENET1K_V1
-    model = resnet18(weights=weights)
-    model.fc = torch.nn.Identity()
-    model.eval().requires_grad_(False).to(args.device)
-    loader = DataLoader(ImageFiles(args.data_root, paths, weights.transforms()), batch_size=args.batch_size,
-                        num_workers=args.workers, pin_memory=args.device.startswith("cuda"))
+    # model = resnet18(weights=weights)
+    # model.fc = torch.nn.Identity()
+    # model.eval().requires_grad_(False).to(args.device)
+    # loader = DataLoader(ImageFiles(args.data_root, paths, weights.transforms()), batch_size=args.batch_size,
+    #                     num_workers=args.workers, pin_memory=args.device.startswith("cuda"))
 
     suffix = f"_limit{args.limit}" if args.limit else ""
     logger = contextlib.nullcontext(None)
@@ -123,21 +123,30 @@ def main():
         config = new_run_config(
             "templates/feature_extraction_config.json", f"{args.member}_F_resnet18_features{suffix}",
             run_type="debug" if args.limit else "final", batch_size=args.batch_size, country_iso_code=args.country,
+                    workflow_stage="development" if args.limit else "artefact_production",
             notes=(f"{len(paths):,} unique images referenced by the prepared TSVs, on {args.device}; output "
                    f"{experiment.relative(out_dir / (NAME + suffix + '.npz'))}. Deterministic inference, no seed."))
         logger = RunLogger(config, root=experiment.LOG_ROOT, track_energy=not args.no_codecarbon)
 
     with logger as run:
         tracker = None if run is not None else start_tracker(not args.no_codecarbon, args.country)
+        model = resnet18(weights=weights)
+        model.fc = torch.nn.Identity()
+        model.eval().requires_grad_(False).to(args.device)
+        loader = DataLoader(ImageFiles(args.data_root, paths, weights.transforms()), batch_size=args.batch_size,
+                            num_workers=args.workers, pin_memory=args.device.startswith("cuda"))
         started = time.perf_counter()
         chunks = []
         with torch.inference_mode():
             for batch_index, batch in enumerate(loader, 1):
                 chunks.append(model(batch.to(args.device, non_blocking=True)).float().cpu().numpy())
                 if run is not None:
+                    run.mark_training_start()
                     run.progress(split="feature_extraction", examples=len(batch))
                 if batch_index % 20 == 0 or batch_index == len(loader):
                     print(f"  {min(batch_index * args.batch_size, len(paths)):,}/{len(paths):,}", flush=True)
+        if run is not None:
+            run.mark_training_end()
         runtime = time.perf_counter() - started
         emissions = tracker.stop() if tracker else None
         features = np.concatenate(chunks).astype(np.float32)

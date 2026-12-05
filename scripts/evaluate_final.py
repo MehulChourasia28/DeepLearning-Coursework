@@ -136,6 +136,7 @@ def main():
             vocab = Vocab(checkpoint["vocab"]) if checkpoint["vocab"] else None
             dataset = data.encode_frame(frame, args.task, vocab, image_index, features, cfg["max_len"])
             truth = dataset.tensors[3].numpy()
+            run.mark_training_start() # start timing the test-inference loop
             if "majority_class" in checkpoint:
                 probs = np.zeros((len(truth), len(labels)), dtype=np.float32)
                 probs[:, labels.index(checkpoint["majority_class"])] = 1.0
@@ -147,6 +148,7 @@ def main():
                 model.load_state_dict(checkpoint["state_dict"])
                 probs = predict(model, DataLoader(dataset, batch_size=256), torch.device(args.device))
                 run.update(trainable_parameters=count_trainable(model))
+            run.mark_training_end() # stop timing the test-inference loop
             metrics = {"test": compute_metrics(truth, probs.argmax(1), labels, data.POSITIVE_LABEL.get(args.task)),
                        "excluded_rows": missing}
             out = frame[["event_name", "tweet_id", "image_id", "image", "tweet_text", "label"]].copy()

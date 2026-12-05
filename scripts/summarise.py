@@ -127,7 +127,8 @@ def load_logged_runs(log_root, task, run_type, member):
             "text_encoder": hp.get("text_encoder"), "imbalance": hp.get("imbalance") or "none",
             "sampling": hp.get("sampling") or "shuffle",
             "seed": s.get("seed"), "best_epoch": s.get("selected_epoch"), "epochs_completed": s.get("epochs_completed"),
-            "trainable_params": s.get("trainable_parameters"), "train_time_s": s.get("runtime_seconds"),
+            "trainable_params": s.get("trainable_parameters"), "train_time_s": s.get("training_loop_seconds"),
+            "run_time_s": s.get("runtime_seconds"),
             "energy_kwh": (s.get("energy_kwh") or 0) + ((ev or {}).get("energy_kwh") or 0),
             "emissions_kgco2e": (s.get("emissions_kgco2e") or 0) + ((ev or {}).get("emissions_kgco2e") or 0),
             "member": s["experiment_id"].split("_")[0].split("-")[0],
@@ -620,7 +621,7 @@ def main():
                    "val_macro_f1": r["metrics"]["valid"]["macro_f1"],
                    "test_macro_f1": r["metrics"].get("test", {}).get("macro_f1"),
                    "test_accuracy": r["metrics"].get("test", {}).get("accuracy"),
-                   "trainable_params": r.get("trainable_params"), "train_time_s": r.get("train_time_s"),
+                   "trainable_params": r.get("trainable_params"), "train_time_s": r.get("train_time_s"), "run_time_s": r.get("run_time_s"),
                    "energy_kwh": r.get("energy_kwh"), "selected": selected[r["config_key"]] is r}
                   for r in runs]).to_csv(out_dir / "runs.csv", index=False)
     pd.DataFrame(rows).to_csv(out_dir / "summary.csv", index=False)
