@@ -1,0 +1,29 @@
+{
+  "runs": 37,
+  "runs_by_run_type": {
+    "debug": 4,
+    "exploratory": 0,
+    "final": 33,
+    "failed": 0
+  },
+  "runs_by_status": {
+    "completed": 22,
+    "early-stopped": 15
+  },
+  "epochs_completed_total": 109,
+  "runtime_seconds_total": 197.8127469800238,
+  "energy_kwh_total": 0.003439909998364554,
+  "energy_kwh_low_total": 0.0022315344867493403,
+  "energy_kwh_high_total": 0.005221118552562592,
+  "emissions_kgco2e_total": 0.0004196690198004756,
+  "emissions_kgco2e_low_total": 0.00020976424175443798,
+  "emissions_kgco2e_high_total": 0.0012404803357847938,
+  "failed_energy_kwh": 0,
+  "training_energy_kwh": 0.0016141964373178998,
+  "wasted_compute_ratio": 0.0,
+  "measurement_method_ids": [
+    "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10"
+  ],
+  "warnings": [],
+  "note": "Each run is counted once in its own workflow_stage. Add any unreported exploratory energy to the wasted-compute numerator by hand if applicable."
+}

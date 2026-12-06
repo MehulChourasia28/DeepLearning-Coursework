@@ -1,0 +1,4 @@
+UCLGPU_A_majority_final_20261206T153832_83b652d0: task=informative model=majority seed=- run_type=final device=cuda
+train rows 9,601, excluded (missing image) 0, vocab -
+majority class: informative
+val macro-F1 0.4017  val acc 0.6713

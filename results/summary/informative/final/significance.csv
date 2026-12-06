@@ -1,0 +1,8 @@
+model,baseline,question,seeds,test_examples,delta_macro_f1,ci95_low,ci95_high,p_bootstrap,mcnemar_only_model_right,mcnemar_only_baseline_right,mcnemar_p_per_seed,p_holm,significant_5pct_holm
+fusion_textcnn,text_textcnn,Does adding the image branch help the TextCNN text model?,3,1534,0.06102007012903229,0.04589356686486483,0.07593425215437209,0.0,146;124;130,56;50;62,1.91e-10;1.93e-08;1.04e-06,0.0,True
+fusion_textcnn,image,Does adding the TextCNN text branch help the image model?,3,1534,0.06825709702010911,0.04851245377843128,0.08844202870939091,0.0,167;173;148,63;94;87,4.79e-12;1.53e-06;8.34e-05,0.0,True
+fusion_bilstm,text_bilstm,Does adding the image branch help the BiLSTM text model?,3,1534,0.05868902682756497,0.044481385603842315,0.07287845666123006,0.0,147;129;126,61;62;68,2.25e-09;1.41e-06;3.77e-05,0.0,True
+fusion_bilstm,image,Does adding the BiLSTM text branch help the image model?,3,1534,0.0636089815477719,0.04294395378174701,0.08411453866835393,0.0,164;181;166,66;111;115,8.3e-11;4.99e-05;0.00279,0.0,True
+fusion_bilstm,fusion_textcnn,Does swapping TextCNN for BiLSTM change the fusion model?,3,1534,-0.004648115472337196,-0.01403722419533162,0.004831541687324962,0.3394,36;52;74,42;61;84,0.572;0.452;0.474,1.0,False
+text_bilstm,text_textcnn,Does swapping TextCNN for BiLSTM change the text-only model?,3,1534,-0.0023170721708698863,-0.013842708017670962,0.009238975296471092,0.6922,70;84;81,72;86;81,0.933;0.939;1,1.0,False
+text_textcnn,image,Is text-only different from image-only?,3,1534,0.007237026891076821,-0.019438763612171124,0.03382837929361144,0.5738,198;195;180,184;190;187,0.506;0.838;0.754,1.0,False

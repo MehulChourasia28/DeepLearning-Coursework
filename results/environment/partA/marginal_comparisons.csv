@@ -1,0 +1,5 @@
+model,baseline,comparison,delta_macro_f1_points,delta_energy_wh_per_seed,delta_emissions_gco2e_per_seed,marginal_gco2e_per_f1_point,verdict
+fusion_textcnn,text_textcnn,add the image branch to the TextCNN text model,6.10200701290321,-0.007251592314510755,-0.0008846942623732925,-0.00014498414382391428,better and cheaper
+fusion_textcnn,image,add the TextCNN text branch to the image model,6.825709702010895,0.059037334311776726,0.007202554786041128,0.0010552096559159573,better but costs more
+fusion_bilstm,fusion_textcnn,swap TextCNN for BiLSTM inside the fusion model,-0.4648115472337122,0.02992943427704738,0.0036513909818004916,,environmentally dominated (no F1 gain for extra emissions)
+text_bilstm,text_textcnn,swap TextCNN for BiLSTM in the text-only model,-0.23170721708700714,0.019808285138372926,0.0024166107868805933,,environmentally dominated (no F1 gain for extra emissions)
