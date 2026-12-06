@@ -1,0 +1,16 @@
+UCLGPU_B_fusion_bilstm_seed1_final_20261206T182710_dbd4e6c3: task=humanitarian model=fusion_bilstm seed=1 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab 5389
+trainable parameters: 1,235,205
+  epoch  1  train_loss 0.8454  val_loss 0.6041  val_macro_f1 0.6025  *
+  epoch  2  train_loss 0.5818  val_loss 0.5283  val_macro_f1 0.6110  *
+  epoch  3  train_loss 0.4316  val_loss 0.5301  val_macro_f1 0.6142  *
+  epoch  4  train_loss 0.3345  val_loss 0.5222  val_macro_f1 0.6316  *
+  epoch  5  train_loss 0.2440  val_loss 0.5873  val_macro_f1 0.6360  *
+  epoch  6  train_loss 0.1875  val_loss 0.6095  val_macro_f1 0.6586  *
+  epoch  7  train_loss 0.1318  val_loss 0.8307  val_macro_f1 0.6472
+  epoch  8  train_loss 0.0936  val_loss 0.8221  val_macro_f1 0.6617  *
+  epoch  9  train_loss 0.0823  val_loss 0.7979  val_macro_f1 0.6264
+  epoch 10  train_loss 0.0741  val_loss 0.8844  val_macro_f1 0.6484
+  epoch 11  train_loss 0.0497  val_loss 1.0118  val_macro_f1 0.6367
+selected epoch 8 (early_stopped)
+val macro-F1 0.6617  val acc 0.8116

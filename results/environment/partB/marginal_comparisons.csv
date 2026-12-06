@@ -1,0 +1,10 @@
+model,baseline,comparison,delta_macro_f1_points,delta_energy_wh_per_seed,delta_emissions_gco2e_per_seed,marginal_gco2e_per_f1_point,verdict
+fusion_textcnn,text_textcnn,add the image branch to the TextCNN text model,16.219559713707156,-0.00311362328902633,-0.00037986204126074576,-2.3419997087820096e-05,better and cheaper
+fusion_textcnn,image,add the TextCNN text branch to the image model,8.472630377937007,0.047466904478824797,0.005790962346417689,0.0006834904968234582,better but costs more
+fusion_bilstm,fusion_textcnn,swap TextCNN for BiLSTM inside the fusion model,-1.1323377926960476,0.04163178408931867,0.005079077658901921,,environmentally dominated (no F1 gain for extra emissions)
+text_bilstm,text_textcnn,swap TextCNN for BiLSTM in the text-only model,0.8983922829863711,0.08936958664068974,0.010903089570171016,0.012136223536925037,better but costs more
+fusion_textcnn_weighted_loss,fusion_textcnn,class-weighted loss instead of plain cross-entropy (fusion),3.6861850891530934,0.029127355330536092,0.003553537350327401,0.0009640149000613074,better but costs more
+fusion_textcnn_weighted_sampler,fusion_textcnn,weighted sampler instead of plain cross-entropy (fusion),2.3731560439687827,-0.0019433329695780078,-0.00023708662228764032,-9.990351156645603e-05,better and cheaper
+fusion_textcnn_weighted_sampler,fusion_textcnn_weighted_loss,weighted sampler instead of weighted loss,-1.3130290451843107,-0.031070688300114103,-0.0037906239726150414,,cheaper but worse
+text_textcnn_weighted_loss,text_textcnn,class-weighted loss instead of plain cross-entropy (text),3.2506529203562007,0.03267814408670158,0.003986733578580511,0.001226440864730539,better but costs more
+image_weighted_loss,image,class-weighted loss instead of plain cross-entropy (image),1.3101666346402752,-0.007848100921517736,-0.0009574683124251657,-0.0007307988824551712,better and cheaper

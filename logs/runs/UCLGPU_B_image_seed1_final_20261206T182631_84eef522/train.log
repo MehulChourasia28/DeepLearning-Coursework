@@ -1,0 +1,15 @@
+UCLGPU_B_image_seed1_final_20261206T182631_84eef522: task=humanitarian model=image seed=1 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab -
+trainable parameters: 132,613
+  epoch  1  train_loss 0.8967  val_loss 0.7384  val_macro_f1 0.5642  *
+  epoch  2  train_loss 0.7416  val_loss 0.6989  val_macro_f1 0.5651  *
+  epoch  3  train_loss 0.7308  val_loss 0.6823  val_macro_f1 0.5729  *
+  epoch  4  train_loss 0.7058  val_loss 0.6726  val_macro_f1 0.5773  *
+  epoch  5  train_loss 0.7000  val_loss 0.6683  val_macro_f1 0.5871  *
+  epoch  6  train_loss 0.6632  val_loss 0.6620  val_macro_f1 0.5722
+  epoch  7  train_loss 0.6844  val_loss 0.6676  val_macro_f1 0.5912  *
+  epoch  8  train_loss 0.6632  val_loss 0.6474  val_macro_f1 0.5814
+  epoch  9  train_loss 0.6593  val_loss 0.6573  val_macro_f1 0.5789
+  epoch 10  train_loss 0.6612  val_loss 0.6636  val_macro_f1 0.5848
+selected epoch 7 (early_stopped)
+val macro-F1 0.5912  val acc 0.7635

@@ -1,0 +1,88 @@
+{
+  "valid": {
+    "accuracy": 0.7144288577154309,
+    "macro_f1": 0.6024523631945519,
+    "weighted_f1": 0.7185013805574703,
+    "per_class": {
+      "affected_individuals": {
+        "precision": 0.23529411764705882,
+        "recall": 0.4444444444444444,
+        "f1": 0.3076923076923077,
+        "support": 9,
+        "correct": 4
+      },
+      "infrastructure_and_utility_damage": {
+        "precision": 0.5802469135802469,
+        "recall": 0.5875,
+        "f1": 0.5838509316770186,
+        "support": 80,
+        "correct": 47
+      },
+      "rescue_volunteering_or_donation_effort": {
+        "precision": 0.7218045112781954,
+        "recall": 0.6442953020134228,
+        "f1": 0.6808510638297872,
+        "support": 149,
+        "correct": 96
+      },
+      "other_relevant_information": {
+        "precision": 0.6028368794326241,
+        "recall": 0.7112970711297071,
+        "f1": 0.6525911708253359,
+        "support": 239,
+        "correct": 170
+      },
+      "not_humanitarian": {
+        "precision": 0.8164948453608247,
+        "recall": 0.7600767754318618,
+        "f1": 0.7872763419483101,
+        "support": 521,
+        "correct": 396
+      }
+    },
+    "confusion_matrix": [
+      [
+        4,
+        0,
+        2,
+        0,
+        3
+      ],
+      [
+        1,
+        47,
+        3,
+        16,
+        13
+      ],
+      [
+        2,
+        6,
+        96,
+        15,
+        30
+      ],
+      [
+        2,
+        14,
+        10,
+        170,
+        43
+      ],
+      [
+        8,
+        14,
+        22,
+        81,
+        396
+      ]
+    ],
+    "labels": [
+      "affected_individuals",
+      "infrastructure_and_utility_damage",
+      "rescue_volunteering_or_donation_effort",
+      "other_relevant_information",
+      "not_humanitarian"
+    ]
+  }
+}
