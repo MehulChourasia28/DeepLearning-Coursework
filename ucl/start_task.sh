@@ -33,7 +33,8 @@ fi
 
 mkdir -p logs/console
 log="logs/console/part${part}_$(date -u +%Y%m%dT%H%M%SZ).log"
-extra=$(printf ' %q' "$@")
+extra=""
+for arg in "$@"; do extra+=" $(printf '%q' "$arg")"; done   # no arguments -> nothing (not an empty '' argument)
 cmd="cd $(printf '%q' "$PWD") && $(printf '%q' "$python_bin") -u scripts/run_task.py --task $task$extra 2>&1 | tee -a $log; \
 status=\${PIPESTATUS[0]}; echo; echo \"run_task.py exited with status \$status (log: $log)\"; \
 echo \"This tmux window stays open; press Ctrl-d or type exit to close it.\"; exec bash"
