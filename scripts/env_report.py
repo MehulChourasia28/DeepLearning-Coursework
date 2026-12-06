@@ -7,8 +7,8 @@ Run after `python -m scripts.aggregate_runs` (reads logs/run_log.csv). Writes to
   model_dominance.csv        Table 2 with interpretation: test macro-F1, energy/emissions per seed and in total,
                              F1/kWh, F1/kgCO2e, marginal gCO2e per +1 macro-F1 point vs majority, and whether a
                              cheaper model scores at least as well ("environmentally dominated", guidance 4.4)
-  marginal_comparisons.csv   Marginal carbon cost for the design comparisons in Part A (fusion vs single
-                             modality, BiLSTM vs TextCNN swap): (C_model - C_base) / (F1_model - F1_base)
+  marginal_comparisons.csv   Marginal carbon cost for the design comparisons (fusion vs single modality,
+                             BiLSTM vs TextCNN swap; Part B: each imbalance intervention vs plain CE): (C_model - C_base) / (F1_model - F1_base)
   scaling_scenarios.csv      Guidance 6.6: measured, 10x and 100x data, plus a hyperparameter-search sensitivity
                              (guidance 6.4). Each run's energy is split into fixed (setup) and data-dependent
                              (training/inference loop) parts using setup_seconds / training_loop_seconds.
@@ -21,8 +21,14 @@ Run after `python -m scripts.aggregate_runs` (reads logs/run_log.csv). Writes to
                              GPU energy next to CodeCarbon's GPU energy (cross-check)
   energy_by_model.png, energy_scaling.png, machine_consistency.png
 
-Example:
+With --part all (every part of the member together) it writes results/environment/all_parts/ instead: the group
+total by part and workflow stage (energy_by_part_and_stage.csv, guidance 4.2), group-level 10x/100x scaling (the
+shared feature extraction counted once), and machine consistency ACROSS parts (git_commit is expected to differ
+between parts and is listed separately; every other field must have one value).
+
+Examples:
   python scripts/env_report.py --part A --member UCLGPU
+  python scripts/env_report.py --part all --member UCLGPU
 """
 import argparse
 import json
@@ -40,15 +46,32 @@ plt = plotting.plt
 DONE = {"completed", "early-stopped"}
 STAGES = ["development", "final_training", "evaluation", "part_c_extension", "artefact_production"]
 NAMES = {"majority": "Majority class", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
-         "image": "Image (ResNet18)", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)"}
-ORDER = list(NAMES)
-COLORS = dict(zip(ORDER, ["#2a78d6", "#eb6834", "#6250d6", "#1baf7a", "#eda100", "#e87ba4"]))
-# Part A design comparisons: (model, baseline, what the comparison means)
+         "image": "Image (ResNet18)", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
+         # Part B: imbalance interventions (class-weighted loss on every modality; weighted sampler on fusion)
+         "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss",
+         "image_weighted_loss": "Image (ResNet18) + weighted loss",
+         "fusion_textcnn_weighted_loss": "Fusion (TextCNN) + weighted loss",
+         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler"}
+# Display order: each model directly followed by its intervention variants (Part A order is unchanged).
+ORDER = ["majority", "text_textcnn", "text_textcnn_weighted_loss", "text_bilstm", "image", "image_weighted_loss",
+         "fusion_textcnn", "fusion_textcnn_weighted_loss", "fusion_textcnn_weighted_sampler", "fusion_bilstm"]
+# One fixed colour per model, the same as in energy_figures.py, so a model keeps its colour in every figure and part.
+COLORS = {"majority": "#2a78d6", "text_textcnn": "#eb6834", "text_bilstm": "#6250d6", "image": "#1baf7a",
+          "fusion_textcnn": "#eda100", "fusion_bilstm": "#e87ba4", "text_textcnn_weighted_loss": "#a8441a",
+          "image_weighted_loss": "#0e7551", "fusion_textcnn_weighted_loss": "#008300",
+          "fusion_textcnn_weighted_sampler": "#e34948"}
+# Design comparisons: (model, baseline, what the comparison means). A pair is used only when both models exist,
+# so Part A uses the first four and Part B the modality and intervention pairs.
 COMPARISONS = [
     ("fusion_textcnn", "text_textcnn", "add the image branch to the TextCNN text model"),
     ("fusion_textcnn", "image", "add the TextCNN text branch to the image model"),
     ("fusion_bilstm", "fusion_textcnn", "swap TextCNN for BiLSTM inside the fusion model"),
     ("text_bilstm", "text_textcnn", "swap TextCNN for BiLSTM in the text-only model"),
+    ("fusion_textcnn_weighted_loss", "fusion_textcnn", "class-weighted loss instead of plain cross-entropy (fusion)"),
+    ("fusion_textcnn_weighted_sampler", "fusion_textcnn", "weighted sampler instead of plain cross-entropy (fusion)"),
+    ("fusion_textcnn_weighted_sampler", "fusion_textcnn_weighted_loss", "weighted sampler instead of weighted loss"),
+    ("text_textcnn_weighted_loss", "text_textcnn", "class-weighted loss instead of plain cross-entropy (text)"),
+    ("image_weighted_loss", "image", "class-weighted loss instead of plain cross-entropy (image)"),
 ]
 CONSISTENCY_FIELDS = ["hostname", "gpu_model", "gpu_uuid", "gpu_driver_version", "gpu_memory_total_gb",
                       "gpu_power_limit_w", "gpu_max_sm_clock_mhz", "cpu_model", "cpu_count_logical",
@@ -102,7 +125,10 @@ def model_table(per_seed):
                      "energy_kwh_per_seed": e, "emissions_kgco2e_per_seed": c,
                      "energy_kwh_all_seeds": g.energy_kwh.sum(), "emissions_kgco2e_all_seeds": g.emissions_kgco2e.sum(),
                      "training_loop_seconds_mean": g.training_loop_seconds.mean(),
-                     "f1_per_kwh": f1.mean() / e if e else None, "f1_per_kgco2e": f1.mean() / c if c else None})
+                     # undefined for the majority baseline: its energy is only process start-up, so the ratio
+                     # is meaningless (the guidance's indicators are for learned models)
+                     "f1_per_kwh": f1.mean() / e if e and model != "majority" else None,
+                     "f1_per_kgco2e": f1.mean() / c if c and model != "majority" else None})
     t = pd.DataFrame(rows)
     maj = t[t.model == "majority"]
     if not maj.empty:
@@ -164,14 +190,18 @@ def scaling(part, method, search_configs=5):
     ci = method["carbon_intensity_gco2e_per_kwh"]
     ci_lo, ci_hi = method["carbon_intensity_range_gco2e_per_kwh"]
     n_runs = len(d)
+    reused = "" if (d.activity == "feature_extraction").any() else (
+        " Image features were reused from the cache made once in Part A, so feature extraction is not in these "
+        "runs; a 10x/100x dataset would also need its new images encoded (see results/environment/all_parts/, "
+        "where extraction is counted once).")
     sums = {k: d[k].sum() for k in d.columns if k.startswith("energy_kwh") and ("_data" in k or "_fixed" in k)}
     rows = []
     for name, s, note in [
             ("Measured", 1, "Actual logged runs on the UCL RTX 4070 Ti SUPER machine."),
             ("Medium scale", 10, "N x10 with the same epochs H, runs R, seeds and hardware. Data-dependent "
-             "energy (feature extraction, tokenisation, training batches, prediction) x10; per-run setup unchanged."),
+             "energy (feature extraction, tokenisation, training batches, prediction) x10; per-run setup unchanged." + reused),
             ("Large scale", 100, "N x100, as above. Assumes the same number of epochs; early stopping may "
-             "stop earlier or later with more data, which changes H.")]:
+             "stop earlier or later with more data, which changes H." + reused)]:
         e, lo, hi = (sums[f"{k}_fixed"] + s * sums[f"{k}_data"] for k in ("energy_kwh", "energy_kwh_low", "energy_kwh_high"))
         rows.append({"scenario": name, "dataset": f"{s}x", "runs": n_runs,
                      "fixed_kwh": sums["energy_kwh_fixed"], "data_dependent_kwh": s * sums["energy_kwh_data"],
@@ -230,12 +260,17 @@ def storage(features_path, part):
 
 
 # ---------------------------------------------------------------------------------------------- machine
-def consistency(part):
-    cols = ["experiment_id", "activity", "model", "seed", "started_at"] + [c for c in CONSISTENCY_FIELDS if c in part]
-    table = part[cols].sort_values("started_at")
+def consistency(part, expected_to_vary=()):
+    """Distinct values of every machine/software field. Fields in expected_to_vary (e.g. git_commit when several
+    parts are compared: each part is run from its own commit) are listed but not counted as a change."""
+    cols = (["experiment_id", "coursework_part", "activity", "model", "seed", "started_at"]
+            + [c for c in CONSISTENCY_FIELDS if c in part])
+    table = part[[c for c in cols if c in part]].sort_values("started_at")
     distinct = {c: sorted({str(v) for v in part[c].dropna()}) for c in CONSISTENCY_FIELDS if c in part}
     return table, {"runs": len(part), "distinct_values": distinct,
-                   "fields_with_more_than_one_value": [c for c, v in distinct.items() if len(v) > 1]}
+                   "fields_with_more_than_one_value": [c for c, v in distinct.items()
+                                                       if len(v) > 1 and c not in expected_to_vary],
+                   "expected_to_vary": {c: distinct.get(c) for c in expected_to_vary}}
 
 
 def telemetry_per_run(part, telemetry_dir):
@@ -270,7 +305,7 @@ def telemetry_per_run(part, telemetry_dir):
             "throttle_reasons_seen": ";".join(t for t in seen if t != "gpu_idle"),
             "gpu_energy_kwh_nvml_integrated": nvml_kwh, "gpu_energy_kwh_nvml_counter": counter_kwh,
             "gpu_energy_kwh_codecarbon": r.get("gpu_energy_kwh")})
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows) if rows else None  # None: no telemetry sample falls inside these runs
 
 
 # ---------------------------------------------------------------------------------------------- figures
@@ -364,7 +399,8 @@ def main():
     args = parser.parse_args()
     out_dir = args.out_dir.resolve() if args.out_dir else None
     experiment.enter_repo_root()
-    out = out_dir or Path(f"results/environment/part{args.part}")
+    group = args.part.lower() == "all"  # every part together: group totals and cross-part consistency
+    out = out_dir or Path("results/environment/" + ("all_parts" if group else f"part{args.part}"))
     out.mkdir(parents=True, exist_ok=True)
     plotting.apply_style()
     method = json.loads(Path(args.method).read_text())
@@ -372,7 +408,7 @@ def main():
     log = pd.read_csv(args.run_log, dtype={"experiment_id": str, "evaluated_experiment_id": str})
     if args.member:
         log = log[log.experiment_id.str.startswith((f"{args.member}_", f"{args.member}-"))]
-    part = log[log.coursework_part.astype(str) == args.part].copy()
+    part = log.copy() if group else log[log.coursework_part.astype(str) == args.part].copy()
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")
     part = num(part, ["energy_kwh", "energy_kwh_low", "energy_kwh_high", "emissions_kgco2e",
@@ -381,19 +417,39 @@ def main():
     if part.training_loop_seconds.isna().all():
         print("warning: no training_loop_seconds in these records; every run is treated as fixed cost")
 
-    per_seed = per_seed_table(part)
-    if not per_seed.empty:
-        t = model_table(per_seed)
-        t.to_csv(out / "model_dominance.csv", index=False)
-        marginal_comparisons(t).to_csv(out / "marginal_comparisons.csv", index=False)
-        fig_energy_by_model(t, per_seed, out)
+    if group:
+        # E_group = E_development + E_final + E_evaluation + E_PartC + E_artefacts (guidance 4.2), per part and total.
+        # Model tables are per task (the same model name means a different classifier in each part), so not here.
+        by = (part.groupby(["coursework_part", "workflow_stage"])
+              .agg(runs=("experiment_id", "size"), runtime_seconds=("runtime_seconds", "sum"),
+                   energy_kwh=("energy_kwh", "sum"), energy_kwh_low=("energy_kwh_low", "sum"),
+                   energy_kwh_high=("energy_kwh_high", "sum"), emissions_kgco2e=("emissions_kgco2e", "sum"),
+                   emissions_kgco2e_low=("emissions_kgco2e_low", "sum"),
+                   emissions_kgco2e_high=("emissions_kgco2e_high", "sum")).reset_index())
+        total = by.drop(columns=["coursework_part", "workflow_stage"]).sum().to_frame().T
+        total.insert(0, "workflow_stage", "TOTAL")
+        total.insert(0, "coursework_part", "all")
+        by = pd.concat([by, total], ignore_index=True)
+        by["runs"] = by.runs.astype(int)
+        by["energy_share"] = by.energy_kwh / part.energy_kwh.sum()
+        by.to_csv(out / "energy_by_part_and_stage.csv", index=False)
+    else:
+        per_seed = per_seed_table(part)
+        if not per_seed.empty:
+            t = model_table(per_seed)
+            t.to_csv(out / "model_dominance.csv", index=False)
+            marginal_comparisons(t).to_csv(out / "marginal_comparisons.csv", index=False)
+            fig_energy_by_model(t, per_seed, out)
     sc, by_stage = scaling(part, method, args.search_configs)
     sc.to_csv(out / "scaling_scenarios.csv", index=False)
     by_stage.to_csv(out / "scaling_by_stage.csv", index=False)
     fig_scaling(sc, out)
     (out / "storage_scaling.json").write_text(json.dumps(storage(args.features, part), indent=2) + "\n")
 
-    table, summary = consistency(part)
+    table, summary = consistency(part, expected_to_vary=("git_commit",) if group else ())
+    if group:
+        summary["git_commit_by_part"] = {str(k): sorted(set(v.dropna().astype(str)))
+                                         for k, v in part.groupby("coursework_part").git_commit}
     table.to_csv(out / "machine_consistency.csv", index=False)
     tel = telemetry_per_run(part, args.telemetry_dir)
     if tel is not None:
@@ -405,7 +461,7 @@ def main():
                 "thermal|power|slowdown", na=False), "experiment_id"].tolist()}
         fig_machine(tel, out)
     else:
-        print(f"note: no telemetry CSVs in {args.telemetry_dir}; run_telemetry.csv skipped")
+        print(f"note: no telemetry samples in {args.telemetry_dir} fall inside these runs; run_telemetry.csv skipped")
     (out / "machine_consistency.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
 
     print(sc[["scenario", "dataset", "energy_kwh", "energy_kwh_low", "energy_kwh_high", "emissions_kgco2e"]]

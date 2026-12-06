@@ -20,6 +20,7 @@ Output: results/summary/<task>/<run-type>/
   model_comparison.png, learning_curves_<config>.png, confusion_<config>.png,
   fusion_examples.csv / fusion_examples.png (Part A)
   class_tradeoff.csv / class_tradeoff.png, error_examples.csv / error_examples.png, confusion_pairs.csv (Part B)
+  class_tradeoff_all.csv / class_tradeoff_all.png (Part B, when interventions exist for several models)
   training_composition.csv / .png, generalisation_gap.csv / .png, fusion_examples.* (Part C2, event_shift)
 
 Reads the group run-logger records in logs/runs/ (default; includes converted Part A runs), or the
@@ -418,6 +419,73 @@ def class_tradeoff(groups, task, split, out_dir, base_key, imbalance_key, data_r
                  "imbalance_correct"]].round(3).to_string(index=False))
 
 
+# Plain cross-entropy model -> its imbalance-intervention variants (Part B extras). Colours match energy_figures.py.
+INTERVENTION_PAIRS = [("text_textcnn", "text_textcnn_weighted_loss", "#a8441a"),
+                      ("image", "image_weighted_loss", "#0e7551"),
+                      ("fusion_textcnn", "fusion_textcnn_weighted_loss", "#008300"),
+                      ("fusion_textcnn", "fusion_textcnn_weighted_sampler", "#e34948")]
+
+
+def class_tradeoff_all(groups, task, split, out_dir, data_root):
+    """Every plain-CE model vs each of its interventions: per-class F1/recall change, classes common -> rare.
+    Shows whether the rare-class gain belongs to one model or to the intervention in general."""
+    pairs = [(b, i, c) for b, i, c in INTERVENTION_PAIRS if b in groups and i in groups]
+    if len(pairs) < 2:
+        return
+    counts = data.load_split(task, "train", data_root)["label"].value_counts()
+    labels = sorted(data.TASK_LABELS[task], key=lambda l: -counts.get(l, 0))
+    rows = []
+    for base, inter, _ in pairs:
+        for label in labels:
+            row = {"baseline": base, "intervention": inter, "class": label, "train_count": int(counts.get(label, 0)),
+                   f"{split}_support": groups[base][0]["metrics"][split]["per_class"][label]["support"]}
+            for name, key in (("base", base), ("intervention", inter)):
+                for metric in ("f1", "recall", "precision"):
+                    row[f"{name}_{metric}_mean"], row[f"{name}_{metric}_std"] = mean_std(
+                        [r["metrics"][split]["per_class"][label][metric] for r in groups[key]])
+                row[f"{name}_correct"] = " ".join(str(r["metrics"][split]["per_class"][label]["correct"])
+                                                  for r in groups[key])
+            row["f1_change"] = row["intervention_f1_mean"] - row["base_f1_mean"]
+            row["recall_change"] = row["intervention_recall_mean"] - row["base_recall_mean"]
+            rows.append(row)
+        for metric in ("macro_f1", "weighted_f1", "accuracy"):  # overall change, for the same table
+            b = mean_std([r["metrics"][split][metric] for r in groups[base]])[0]
+            i = mean_std([r["metrics"][split][metric] for r in groups[inter]])[0]
+            rows.append({"baseline": base, "intervention": inter, "class": f"(all classes: {metric})",
+                         "base_f1_mean": b, "intervention_f1_mean": i, "f1_change": i - b})
+    table = pd.DataFrame(rows)
+    table.to_csv(out_dir / "class_tradeoff_all.csv", index=False)
+
+    plotting.apply_style()
+    per_class = table[~table["class"].str.startswith("(")]
+    lo = min(-0.05, per_class.f1_change.min() - 0.05)
+    hi = max(0.05, per_class.f1_change.max() + 0.05)
+    fig, axes = plotting.plt.subplots(1, len(pairs), figsize=(3.4 * len(pairs) + 1.6, 0.62 * len(labels) + 2.0),
+                                      sharey=True, sharex=True)
+    y = np.arange(len(labels))
+    for ax, (base, inter, color) in zip(np.atleast_1d(axes), pairs):
+        t = per_class[(per_class.baseline == base) & (per_class.intervention == inter)].set_index("class").loc[labels]
+        ax.barh(y, t.f1_change, height=0.6, color=color)
+        ax.axvline(0, color=plotting.TEXT_2, linewidth=1)
+        ax.set_xlim(lo, hi)
+        ax.grid(axis="y", visible=False)
+        for yi, (label, r) in enumerate(t.iterrows()):
+            if label == labels[-1]:  # rarest class: correct counts per seed, as the brief asks
+                ax.annotate(f"{r.base_correct.replace(' ', '/')} → {r.intervention_correct.replace(' ', '/')} "
+                            f"of {int(r[f'{split}_support'])}", (r.f1_change, yi), xytext=(4 if r.f1_change >= 0 else -4, 0),
+                            textcoords="offset points", va="center", ha="left" if r.f1_change >= 0 else "right",
+                            fontsize=8, color=plotting.TEXT)
+        ax.set_title(f"{groups[inter][0]['config_label']}\nvs {groups[base][0]['config_label']}", fontsize=9.5)
+        ax.set_xlabel(f"Δ {split} F1 (mean over seeds)")
+    first = np.atleast_1d(axes)[0]
+    first.set_yticks(y, [f"{l.replace('_', ' ')}\n(train n={int(counts.get(l, 0)):,})" for l in labels])
+    first.invert_yaxis()
+    fig.suptitle("Per-class F1 change from each imbalance intervention (classes common → rare; "
+                 "rarest class: correct per seed)", x=0.01, ha="left", fontsize=12, fontweight="semibold")
+    fig.tight_layout()
+    plotting.save(fig, out_dir / "class_tradeoff_all.png")
+
+
 def error_examples(selected, task, split, out_dir, model_key, compare_key, data_root, n=6, rare_first=2):
     """Most confident errors of the selected run: rarest class first, then the most frequent confusions."""
     if model_key not in selected:
@@ -651,6 +719,7 @@ def main():
                                   out_dir / f"confusion_{key}.png")
     if args.task == "humanitarian":
         class_tradeoff(groups, args.task, split, out_dir, args.base_config, args.imbalance_config, args.data_root)
+        class_tradeoff_all(groups, args.task, split, out_dir, args.data_root)
         error_examples(selected, args.task, split, out_dir,
                        args.imbalance_config if args.imbalance_config in selected else args.base_config,
                        args.base_config, args.data_root)

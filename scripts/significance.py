@@ -6,7 +6,9 @@ For each comparison (model vs baseline) on the same test examples:
     resample for every seed and both models), and the statistic is the difference averaged over seeds 0-2.
     Gives a 95% confidence interval and a two-sided p-value.
   - McNemar's exact test per seed on paired correctness (b = only the model right, c = only the baseline right).
-  - Holm-Bonferroni correction of the bootstrap p-values across all comparisons of the task.
+  - Holm-Bonferroni correction of the bootstrap p-values within each family of comparisons: "primary" = the
+    comparisons the brief asks for (Part A: all of them), "secondary" = extra analyses (Part B: the intervention on
+    text and image, the weighted sampler, BiLSTM). Extras therefore don't weaken the headline tests.
 
 Reads the linked test-evaluation records of one member's final runs (logs/runs/<eval id>/predictions_test.csv).
 Writes results/summary/<task>/final/significance.csv and significance.md.
@@ -28,8 +30,11 @@ from crisismmd import experiment  # noqa: E402
 
 DONE = {"completed", "early-stopped"}
 NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
-         "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)"}
-COMPARISONS = {  # (model, baseline, question it answers)
+         "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
+         "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss", "image_weighted_loss": "Image + weighted loss",
+         "fusion_textcnn_weighted_loss": "Fusion (TextCNN) + weighted loss",
+         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler"}
+COMPARISONS = {  # (model, baseline, question it answers[, family]); family defaults to "primary"
     "informative": [
         ("fusion_textcnn", "text_textcnn", "Does adding the image branch help the TextCNN text model?"),
         ("fusion_textcnn", "image", "Does adding the TextCNN text branch help the image model?"),
@@ -38,6 +43,21 @@ COMPARISONS = {  # (model, baseline, question it answers)
         ("fusion_bilstm", "fusion_textcnn", "Does swapping TextCNN for BiLSTM change the fusion model?"),
         ("text_bilstm", "text_textcnn", "Does swapping TextCNN for BiLSTM change the text-only model?"),
         ("text_textcnn", "image", "Is text-only different from image-only?"),
+    ],
+    "humanitarian": [
+        ("fusion_textcnn_weighted_loss", "fusion_textcnn",
+         "Does class-weighted loss change the fusion model (same architecture and budget)?"),
+        ("fusion_textcnn", "text_textcnn", "Does adding the image branch help the TextCNN text model?"),
+        ("fusion_textcnn", "image", "Does adding the TextCNN text branch help the image model?"),
+        ("text_textcnn", "image", "Is text-only different from image-only?"),
+        ("text_textcnn_weighted_loss", "text_textcnn", "Does class-weighted loss change the text model?", "secondary"),
+        ("image_weighted_loss", "image", "Does class-weighted loss change the image model?", "secondary"),
+        ("fusion_textcnn_weighted_sampler", "fusion_textcnn",
+         "Does a weighted sampler change the fusion model?", "secondary"),
+        ("fusion_textcnn_weighted_sampler", "fusion_textcnn_weighted_loss",
+         "Is the weighted sampler different from class-weighted loss?", "secondary"),
+        ("fusion_bilstm", "fusion_textcnn", "Does swapping TextCNN for BiLSTM change the fusion model?", "secondary"),
+        ("text_bilstm", "text_textcnn", "Does swapping TextCNN for BiLSTM change the text-only model?", "secondary"),
     ],
 }
 
@@ -103,10 +123,11 @@ def main():
     comparisons = COMPARISONS.get(args.task) or [
         (a, b, f"{a} vs {b}") for i, a in enumerate(sorted(preds)) for b in sorted(preds)[i + 1:]
         if "majority" not in (a, b)]
+    comparisons = [(c + ("primary",))[:4] for c in comparisons]
 
     rng = np.random.default_rng(args.seed)
     rows = []
-    for model, base, question in comparisons:
+    for model, base, question, family in comparisons:
         if model not in preds or base not in preds:
             continue
         seeds = sorted(set(preds[model]) & set(preds[base]))
@@ -137,7 +158,8 @@ def main():
             only_a, only_b = int(((pa == y) & (pb != y)).sum()), int(((pa != y) & (pb == y)).sum())
             mcnemar.append((only_a, only_b, binomtest(only_a, only_a + only_b).pvalue if only_a + only_b else 1.0))
         rows.append({
-            "model": model, "baseline": base, "question": question, "seeds": len(seeds), "test_examples": n,
+            "model": model, "baseline": base, "question": question, "family": family,
+            "seeds": len(seeds), "test_examples": n,
             "delta_macro_f1": observed, "ci95_low": np.percentile(diffs, 2.5), "ci95_high": np.percentile(diffs, 97.5),
             "p_bootstrap": p_boot,
             "mcnemar_only_model_right": ";".join(str(m[0]) for m in mcnemar),
@@ -146,7 +168,9 @@ def main():
     if not rows:
         raise SystemExit("No comparison had predictions for both models")
     table = pd.DataFrame(rows)
-    table["p_holm"] = holm(table.p_bootstrap.to_numpy())
+    table["p_holm"] = np.nan
+    for family, idx in table.groupby("family").groups.items():  # Holm within each family
+        table.loc[idx, "p_holm"] = holm(table.loc[idx, "p_bootstrap"].to_numpy())
     table["significant_5pct_holm"] = table.p_holm < 0.05
     out = experiment.REPO_ROOT / "results" / "summary" / args.task / "final"
     out.mkdir(parents=True, exist_ok=True)
@@ -155,20 +179,31 @@ def main():
     lines = [f"# Significance tests: {args.task} (member {args.member}, test set)", "",
              f"Paired bootstrap over the {table.test_examples.iloc[0]:,} test examples ({args.resamples:,} resamples, "
              f"RNG seed {args.seed}); the statistic is the macro-F1 difference averaged over seeds. McNemar's exact "
-             "test per seed on paired correctness. p-values Holm-corrected across the comparisons below.", "",
-             "| Comparison | Δ macro-F1 (points) | 95% CI | p (Holm) | McNemar p per seed | Verdict |",
-             "|---|---|---|---|---|---|"]
-    for _, r in table.iterrows():
-        verdict = ("significant" if r.significant_5pct_holm else "not significant") + " at 5%"
-        lines.append(f"| {NAMES.get(r.model, r.model)} vs {NAMES.get(r.baseline, r.baseline)} | "
-                     f"{100 * r.delta_macro_f1:+.1f} | [{100 * r.ci95_low:+.1f}, {100 * r.ci95_high:+.1f}] | "
-                     f"{fmt_p(r.p_holm, args.resamples)} | {r.mcnemar_p_per_seed.replace(';', ', ')} | {verdict} |")
-    lines += ["", "A non-significant difference means the test set cannot distinguish the two models, not that they "
+             "test per seed on paired correctness. p-values Holm-corrected across the comparisons below"
+             + (" (within each family: primary = the brief's comparisons, secondary = extra analyses)."
+                if table.family.nunique() > 1 else "."), ""]
+    header = ["| Comparison | Δ macro-F1 (points) | 95% CI | p (Holm) | McNemar p per seed | Verdict |",
+              "|---|---|---|---|---|---|"]
+    families = list(dict.fromkeys(table.family))
+    for family in families:
+        if len(families) > 1:
+            lines += [f"**{family.title()} comparisons**", ""]
+        lines += header
+        lines += [row_line(r, args.resamples) for _, r in table[table.family == family].iterrows()]
+        lines.append("")
+    lines += ["A non-significant difference means the test set cannot distinguish the two models, not that they "
               "are equal. The bootstrap captures test-set sampling variation; seed variation is shown by the "
               "per-seed McNemar results and the mean ± std tables."]
     (out / "significance.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines[4:4 + len(table) + 2]))
+    print("\n".join(lines[2:-1]))
     print(f"Wrote {out / 'significance.csv'} and significance.md")
+
+
+def row_line(r, resamples):
+    verdict = ("significant" if r.significant_5pct_holm else "not significant") + " at 5%"
+    return (f"| {NAMES.get(r.model, r.model)} vs {NAMES.get(r.baseline, r.baseline)} | "
+            f"{100 * r.delta_macro_f1:+.1f} | [{100 * r.ci95_low:+.1f}, {100 * r.ci95_high:+.1f}] | "
+            f"{fmt_p(r.p_holm, resamples)} | {r.mcnemar_p_per_seed.replace(';', ', ')} | {verdict} |")
 
 
 if __name__ == "__main__":

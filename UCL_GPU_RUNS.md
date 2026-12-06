@@ -109,6 +109,39 @@ record (`run_type=failed`, as the guidance requires). The repeat is linked to it
 code in the middle of a part: commit first, otherwise pre-flight stops. Keep the same machine, driver and
 environment for A, B and C. The consistency report shows any field that changed.
 
+## 2b. Run Part B (five-class humanitarian)
+
+Same machine, same environment (hash `ee906d5dce3f0701`), same pipeline. Commit any code changes first.
+
+```bash
+conda activate crisismmd-ucl-gpu
+python scripts/run_task.py --task humanitarian --dry-run   # checks + plan, runs and writes nothing
+bash ucl/start_task.sh B                                     # real run in tmux session crisismmd-B
+```
+
+What differs from Part A:
+
+| Step | Run type / stage | What |
+|---|---|---|
+| 1 | debug / development | A new 120 s idle baseline, filed under Part B: evidence that the machine is in the same state as for Part A |
+| 2 | not a run | The feature cache made in Part A is reused (all Part B images are in it); no extraction |
+| 3 | debug / development | Smoke tests of the two imbalance code paths: fusion + weighted loss, fusion + weighted sampler |
+| 3b | exploratory / development | Seed 0, validation only, never test-evaluated: fusion with plain CE, with class-weighted loss and with a weighted sampler. Repeats the group's choice of intervention on this machine. The headline intervention (class-weighted loss, `w_c = N / (C × n_c)` from the training labels only) was fixed in advance; these runs document it |
+| 4 | final / final_training | Majority, then 9 configurations × seeds 0, 1, 2. **Brief:** text (TextCNN), image, fusion (TextCNN) with plain CE, and fusion + class-weighted loss (same architecture, optimiser, batch size, epochs, early stopping). **Extras:** class-weighted loss on text and on image, a weighted sampler on fusion, BiLSTM text and fusion |
+| 5–6 | as Part A | Selection, then test evaluation; reports; checkpoints → `checkpoints/partB/`; plus a group report over all parts (`results/environment/all_parts/`) |
+
+Significance tests are Holm-corrected within two families: **primary** (the brief's four comparisons: the
+intervention on fusion, fusion vs text, fusion vs image, text vs image) and **secondary** (the extras), so the
+extras don't weaken the headline tests.
+
+Then commit and push as for Part A:
+
+```bash
+git add logs results checkpoints
+git commit -m "Part B ground-truth runs on UCL RTX 4070 Ti SUPER"
+git push origin ucl-gpu-runs
+```
+
 ## 3. After it finishes: commit and push the results
 
 ```bash
@@ -133,6 +166,9 @@ median-validation checkpoints are copied to `checkpoints/partA/` (about 20 MB) a
 | `results/environment/other_hardware/` | Teammates' earlier runs, reported separately as development on other hardware (§1.1: all group computation) |
 | `logs/machine/`, `logs/telemetry/`, `logs/pipeline/`, `logs/console/` | Evidence that the machine stayed constant; exact commands, timings and console output |
 | `checkpoints/partA/` | Selected checkpoint per model (brief: reproducibility) |
+| `results/summary/humanitarian/final/` | Brief Part B: macro-F1, weighted-F1, accuracy, per-class F1 with the number correct per seed (affected_individuals: x/9), confusion matrices, learning curves, error examples and confusion pairs (≥4 errors), common-vs-rare trade-off for fusion (`class_tradeoff.*`) and for every intervention (`class_tradeoff_all.*`), significance (primary/secondary), comparison with Ofli et al. |
+| `results/environment/partB/`, `checkpoints/partB/` | As for Part A. Part B reuses Part A's feature cache, so its scaling table notes that extraction is counted once, in Part A |
+| `results/environment/all_parts/` | Group total by part and workflow stage (guidance §4.2), group 10×/100× scaling with feature extraction counted once, and machine consistency **across** parts (only `git_commit` may differ between parts) |
 
 **Measured vs estimated.** GPU energy is measured (NVML counter). CPU energy is measured only if RAPL is readable,
 otherwise estimated from load × TDP. RAM energy is always a CodeCarbon heuristic. All three statuses are

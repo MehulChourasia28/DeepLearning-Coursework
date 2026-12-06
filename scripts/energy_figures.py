@@ -42,6 +42,8 @@ MODEL_COLORS = {
     "majority": "#2a78d6", "text_textcnn": "#eb6834", "image": "#1baf7a", "fusion_textcnn": "#eda100",
     "fusion_bilstm": "#e87ba4", "text_bilstm": "#6250d6", "fusion_textcnn_weighted_loss": "#008300",
     "fusion_textcnn_weighted_sampler": "#e34948",
+    # Part B: weighted loss on a single modality = a darker shade of that modality's colour
+    "text_textcnn_weighted_loss": "#a8441a", "image_weighted_loss": "#0e7551",
     # Part C2: the intervention shares Part B's intervention colour, the resampling ablation the sampler's.
     "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
 }
@@ -187,8 +189,15 @@ def main():
     idle_total_w = idle["energy_kwh"] * 3.6e6 / idle["tracker_duration_seconds"] if idle is not None else None
     has_gpu = per_model["gpu"].fillna(0).sum() > 0
     fig, axes = plt.subplots(1, 3, figsize=(13, 0.45 * len(keys) + 1.8), sharey=True)
-    titles = {"cpu": "CPU (measured, RAPL)", "gpu": "GPU (measured, NVML)" if has_gpu else "GPU (none on this machine)",
-              "ram": "RAM (estimated, CodeCarbon model)"}
+    # Panel titles come from the records (measured or estimated per component), not from assumptions.
+    status_of = lambda comp: ", ".join(sorted(part.loc[part["activity"] == "training", f"{comp}_energy_status"]
+                                              .dropna().astype(str).unique())) or "unknown"
+    how = {"cpu": {"measured": "measured, RAPL", "estimated": "estimated from load × TDP"},
+           "gpu": {"measured": "measured, NVML", "estimated": "estimated"},
+           "ram": {"measured": "measured", "estimated": "estimated, CodeCarbon model"}}
+    titles = {c: f"{c.upper()} ({how[c].get(status_of(c), status_of(c))})" for c in ("cpu", "gpu", "ram")}
+    if not has_gpu:
+        titles["gpu"] = "GPU (none on this machine)"
     for ax, comp in zip(axes, ("cpu", "gpu", "ram")):
         ax.set_title(titles[comp])
         ax.grid(axis="y", visible=False)

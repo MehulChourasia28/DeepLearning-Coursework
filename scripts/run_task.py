@@ -4,10 +4,11 @@ step logged. Safe to re-run after an interruption: finished runs are skipped, an
 interrupted is repeated with --rerun-of pointing at the failed record (the failed record is kept, as the
 environmental guidance requires).
 
-  python scripts/run_task.py --task informative          # Part A (B and C will be added later)
-  python scripts/run_task.py --task informative --dry-run
+  python scripts/run_task.py --task informative          # Part A
+  python scripts/run_task.py --task humanitarian         # Part B
+  python scripts/run_task.py --task humanitarian --dry-run
 
-Normally started inside tmux by `bash ucl/start_task.sh A`, which also saves the console output.
+Normally started inside tmux by `bash ucl/start_task.sh A` (or B), which also saves the console output.
 
 Order for Part A (informative):
   0. pre-flight checks (GPU model, no other GPU processes, data verified, code committed) and a machine
@@ -20,6 +21,18 @@ Order for Part A (informative):
   5. median-validation selection is saved, THEN each final checkpoint is tested  evaluation
   6. run log, results tables/figures, energy figures, scaling and machine-consistency report,
      teammates' runs as a separate table, selected checkpoints copied to checkpoints/part<P>/
+
+Part B (humanitarian) follows the same order, with these differences:
+  - the feature cache made in Part A is reused (no extraction), and the idle baseline is measured again
+    (evidence that the machine was in the same state as for Part A)
+  - smoke tests exercise the two imbalance code paths (weighted loss, weighted sampler)
+  - before final training, three seed-0 EXPLORATORY runs (validation only, never test-evaluated) repeat the
+    group's choice of intervention on this machine: fusion with plain CE, class-weighted loss, weighted sampler.
+    The headline intervention (class-weighted loss) was fixed in advance; these runs document the choice.
+  - final training: majority + 9 learned configurations x seeds 0, 1, 2 (headline: text, image, fusion
+    (TextCNN) with plain CE and fusion + class-weighted loss; extras: weighted loss on text and image, a
+    weighted sampler on fusion, BiLSTM text and fusion)
+  - after the per-part reports, a group-level report over all parts (results/environment/all_parts/)
 """
 import argparse
 import json
@@ -49,7 +62,35 @@ PLANS = {
         "smoke": [("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
                   ("fusion_bilstm", ["--model", "fusion", "--text-encoder", "bilstm"])],
     },
-    # "humanitarian" (Part B) and "event_shift" (Part C2) are added when those parts are run.
+    "humanitarian": {
+        "part": "B", "task_name": "five_class_humanitarian",
+        "majority": True,
+        # Headline comparison first (brief: text, image, fusion; plain CE vs one intervention on fusion), then the
+        # extras. Same architecture, optimiser, batch size, epochs, early stopping and seeds for every configuration.
+        "models": [("text_textcnn", ["--model", "text", "--text-encoder", "textcnn"]),
+                   ("image", ["--model", "image"]),
+                   ("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
+                   ("fusion_textcnn_weighted_loss", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                     "--imbalance", "weighted_loss"]),
+                   ("text_textcnn_weighted_loss", ["--model", "text", "--text-encoder", "textcnn",
+                                                   "--imbalance", "weighted_loss"]),
+                   ("image_weighted_loss", ["--model", "image", "--imbalance", "weighted_loss"]),
+                   ("fusion_textcnn_weighted_sampler", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                        "--imbalance", "weighted_sampler"]),
+                   ("text_bilstm", ["--model", "text", "--text-encoder", "bilstm"]),
+                   ("fusion_bilstm", ["--model", "fusion", "--text-encoder", "bilstm"])],
+        "smoke": [("fusion_textcnn_weighted_loss", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                    "--imbalance", "weighted_loss"]),
+                  ("fusion_textcnn_weighted_sampler", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                       "--imbalance", "weighted_sampler"])],
+        # Seed 0, validation only: replicates the group's intervention choice on this machine (development stage).
+        "exploratory": [("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
+                        ("fusion_textcnn_weighted_loss", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                          "--imbalance", "weighted_loss"]),
+                        ("fusion_textcnn_weighted_sampler", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                             "--imbalance", "weighted_sampler"])],
+    },
+    # "event_shift" (Part C2) is added when Part C is run.
 }
 
 
@@ -118,6 +159,8 @@ class Pipeline:
         return [sys.executable, str(REPO / "scripts" / script), *map(str, args)]
 
     def save_log(self):
+        if self.args.dry_run:  # a dry run executes nothing, so it leaves no record in logs/
+            return
         self.pipeline_log.parent.mkdir(parents=True, exist_ok=True)
         self.pipeline_log.write_text(json.dumps({
             "task": self.args.task, "part": self.part, "member": self.member, "stamp": self.stamp,
@@ -278,7 +321,8 @@ class Pipeline:
         say(f"Idle baseline: {self.args.idle_seconds} s. Don't run anything else on the machine now.")
         time.sleep(0 if self.args.dry_run else 10)  # let the machine settle after start-up
         self.run("idle baseline", self.py("idle_baseline.py", "--seconds", self.args.idle_seconds,
-                                          "--part", self.part, "--member", self.member,
+                                          "--part", self.part, "--task", self.plan["task_name"],
+                                          "--member", self.member,
                                           *self.supersede_args(activity="idle_baseline", coursework_part=self.part)))
 
     def features(self):
@@ -330,6 +374,14 @@ class Pipeline:
         for key, model_args in self.plan["smoke"]:
             self.train(key, model_args, 0, "debug", ["--fraction", "0.1", "--max-epochs", "2"], f"{key} smoke test")
 
+    def exploratory(self):
+        runs = self.plan.get("exploratory", [])
+        if not runs:
+            return
+        say("Exploratory runs (seed 0, validation only; never test-evaluated): intervention choice on this machine")
+        for key, model_args in runs:
+            self.train(key, model_args, 0, "exploratory", label=f"{key} exploratory")
+
     def final_training(self):
         say("Final training")
         if self.plan["majority"]:
@@ -349,6 +401,8 @@ class Pipeline:
         self.run("energy figures", self.py("energy_figures.py", "--part", part, "--member", m), required=False)
         self.run("scaling, dominance and machine consistency", self.py("env_report.py", "--part", part, "--member", m),
                  required=False)
+        self.run("group report over all parts (totals, scaling, cross-part machine consistency)",
+                 self.py("env_report.py", "--part", "all", "--member", m), required=False)
         self.run("teammates' runs (separate development table)", self.py("import_teammate_runs.py"), required=False)
         self.copy_checkpoints()
 
@@ -377,6 +431,7 @@ class Pipeline:
             self.features()
             if not self.args.skip_smoke:
                 self.smoke_tests()
+            self.exploratory()
             self.final_training()
             self.evaluate_and_report()
         finally:
@@ -390,8 +445,9 @@ class Pipeline:
             self.snapshot("end")
             self.save_log()
         say(f"Part {self.part} finished. Results: results/summary/{self.args.task}/final/, "
-            f"results/environment/part{self.part}/, logs/run_log.csv. Pipeline log: "
-            f"{self.pipeline_log.relative_to(REPO)}")
+            f"results/environment/part{self.part}/, logs/run_log.csv. "
+            + ("Dry run: nothing was executed or written." if self.args.dry_run
+               else f"Pipeline log: {self.pipeline_log.relative_to(REPO)}"))
 
 
 def main():
