@@ -1,0 +1,39 @@
+{
+  "valid": {
+    "accuracy": 0.8607755880483153,
+    "macro_f1": 0.8397309238872277,
+    "weighted_f1": 0.8596310536816598,
+    "per_class": {
+      "not_informative": {
+        "precision": 0.8065843621399177,
+        "recall": 0.758220502901354,
+        "f1": 0.7816550348953141,
+        "support": 517,
+        "correct": 392
+      },
+      "informative": {
+        "precision": 0.8850045998160073,
+        "recall": 0.9109848484848485,
+        "f1": 0.8978068128791414,
+        "support": 1056,
+        "correct": 962
+      }
+    },
+    "confusion_matrix": [
+      [
+        392,
+        125
+      ],
+      [
+        94,
+        962
+      ]
+    ],
+    "labels": [
+      "not_informative",
+      "informative"
+    ],
+    "informative_precision": 0.8850045998160073,
+    "informative_recall": 0.9109848484848485
+  }
+}
