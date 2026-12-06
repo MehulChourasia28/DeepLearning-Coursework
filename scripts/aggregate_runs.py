@@ -5,8 +5,9 @@ Usage (from the coursework directory):
 
 Writes:
     run_log.csv             One row per run: the compulsory experiment log
-    stage_summary.csv       Table 1: runs, runtime, energy, emissions by workflow stage
-    model_summary.csv       Table 2: final models across seeds, F1 and environmental cost
+    stage_summary.csv       Table 1: runs, runtime, energy, emissions by workflow stage (all runs = group total)
+    stage_summary_by_member.csv  The same per experiment-ID prefix (each execution / member separately)
+    model_summary.csv       Table 2: final models across seeds, F1 and environmental cost (per prefix)
     aggregate_summary.json  Run counts, totals with ranges, wasted-compute ratio, warnings
 
 Each run is counted once, in its own workflow stage. Evaluation energy is
@@ -15,6 +16,7 @@ linked to the training run through evaluated_experiment_id for Table 2 only.
 import argparse
 import csv
 import json
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -103,6 +105,19 @@ def aggregate(root="logs/runs", out="logs"):
         stage_rows.append(row)
     write_csv(out / "stage_summary.csv", stage_rows,
               ["stage", "runs", "runtime_seconds", *ENERGY_KEYS, "energy_share"])
+    # The same table per execution/member (each member or experiment-ID prefix separately).
+    member_rows = []
+    for member in sorted({member_of(r) for r in runs}):
+        mine = [r for r in runs if member_of(r) == member]
+        for stage in STAGES + ["TOTAL"]:
+            group = mine if stage == "TOTAL" else [r for r in mine if r.get("workflow_stage") == stage]
+            if group:
+                row = {"member": member, "stage": stage, "runs": len(group),
+                       "runtime_seconds": _sum(group, "runtime_seconds"), **{k: _sum(group, k) for k in ENERGY_KEYS}}
+                row["share_of_all_energy"] = row["energy_kwh"] / total_energy if total_energy else None
+                member_rows.append(row)
+    write_csv(out / "stage_summary_by_member.csv", member_rows,
+              ["member", "stage", "runs", "runtime_seconds", *ENERGY_KEYS, "share_of_all_energy"])
 
     # Table 2: final, completed/early-stopped training runs per model, with linked test evaluations.
     evaluations = defaultdict(list)
@@ -113,9 +128,9 @@ def aggregate(root="logs/runs", out="logs"):
     for r in runs:
         if (r.get("activity") == "training" and r.get("run_type") == "final"
                 and r.get("run_status") in {"completed", "early-stopped"}):
-            models[(r.get("coursework_part"), r.get("task"), r.get("model"))].append(r)
+            models[(member_of(r), r.get("coursework_part"), r.get("task"), r.get("model"))].append(r)
     model_rows = []
-    for (part, task, model), group in sorted(models.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
+    for (member, part, task, model), group in sorted(models.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
         tests, energy, emissions = [], [], []
         for r in group:
             linked = [e for e in evaluations.get(r["experiment_id"], [])
@@ -128,7 +143,7 @@ def aggregate(root="logs/runs", out="logs"):
         energy_mean, _ = _mean_std(energy)
         emissions_mean, _ = _mean_std(emissions)
         model_rows.append({
-            "coursework_part": part, "task": task, "model": model,
+            "member": member, "coursework_part": part, "task": task, "model": model,
             "seeds": sorted(r.get("seed") for r in group if r.get("seed") is not None),
             "runs": len(group), "seeds_with_test_eval": sum(t is not None for t in tests),
             "validation_macro_f1_mean": val_mean, "validation_macro_f1_std": val_std,
@@ -144,6 +159,9 @@ def aggregate(root="logs/runs", out="logs"):
               ["coursework_part", "task", "model"])
 
     failed_energy = _sum([r for r in runs if r.get("run_type") == "failed"], "energy_kwh")
+    # Guidance 4.3: (E_failed + E_unreported exploratory) / E_total training. Training = every training run,
+    # whatever its run type (debug, exploratory, final or failed); other stages are not in the denominator.
+    training_energy = _sum([r for r in runs if r.get("activity") == "training"], "energy_kwh")
     summary = {
         "runs": len(runs),
         "runs_by_run_type": {t: sum(r.get("run_type") == t for r in runs)
@@ -154,7 +172,8 @@ def aggregate(root="logs/runs", out="logs"):
         "runtime_seconds_total": _sum(runs, "runtime_seconds"),
         **{f"{k}_total": _sum(runs, k) for k in ENERGY_KEYS},
         "failed_energy_kwh": failed_energy,
-        "wasted_compute_ratio_failed_over_total": failed_energy / total_energy if total_energy else None,
+        "training_energy_kwh": training_energy,
+        "wasted_compute_ratio": failed_energy / training_energy if training_energy else None,
         "measurement_method_ids": sorted({str(r.get("measurement_method_id")) for r in runs}),
         "warnings": warnings,
         "note": ("Each run is counted once in its own workflow_stage. Add any unreported exploratory "
@@ -162,6 +181,11 @@ def aggregate(root="logs/runs", out="logs"):
     }
     (out / "aggregate_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return summary
+
+
+def member_of(run):
+    """Experiment-ID prefix (UCLGPU, SHC, ...): which execution or member produced the run."""
+    return re.match(r"[^_-]+", str(run.get("experiment_id") or "")).group(0)
 
 
 def main():

@@ -1,4 +1,0 @@
-member,execution_device,cpu_model,gpu_model,tracker_name,tracker_version,measurement_method_id,runs
-Aayan,cpu,13th Gen Intel(R) Core(TM) i5-13500H,N/A,CodeCarbon OfflineEmissionsTracker,2.8.2,M1-AYN_codecarbon282_constant_plus_util_estimate,42
-Mehul,cuda,AMD Ryzen 9 7900 12-Core Processor,NVIDIA GeForce RTX 5060 Ti,CodeCarbon,3.3.2,M1_codecarbon332_rapl_nvml_neso_2025-11_2026-10,34
-helitha,cpu,13th Gen Intel(R) Core(TM) i5-13500H,N/A,CodeCarbon,3.3.2,M1_codecarbon332_rapl_nvml_neso_2025-11_2026-10,115

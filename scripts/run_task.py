@@ -124,6 +124,16 @@ class Pipeline:
             "git_commit": git("rev-parse", "HEAD"), "arguments": vars(self.args), "steps": self.steps},
             indent=2, default=str) + "\n")
 
+    def supersede_args(self, **match):
+        """With --supersedes OLD: link this run to OLD's latest finished run of the same configuration."""
+        if not self.args.supersedes:
+            return []
+        old = [r for r in find(self.args.supersedes, **match) if r.get("run_status") in DONE]
+        if not old:
+            return []
+        last = sorted(old, key=lambda r: r.get("started_at") or "")[-1]
+        return ["--rerun-of", last["experiment_id"], "--rerun-reason", self.args.rerun_reason]
+
     def rerun_args(self, failed):
         """Link a repeat to the most recent failed/interrupted attempt of the same configuration."""
         if not failed:
@@ -268,7 +278,8 @@ class Pipeline:
         say(f"Idle baseline: {self.args.idle_seconds} s. Don't run anything else on the machine now.")
         time.sleep(0 if self.args.dry_run else 10)  # let the machine settle after start-up
         self.run("idle baseline", self.py("idle_baseline.py", "--seconds", self.args.idle_seconds,
-                                          "--part", self.part, "--member", self.member))
+                                          "--part", self.part, "--member", self.member,
+                                          *self.supersede_args(activity="idle_baseline", coursework_part=self.part)))
 
     def features(self):
         meta = FEATURES.with_suffix(".json")
@@ -288,9 +299,11 @@ class Pipeline:
         if not debug:
             self.run("feature extraction debug (64 images)",
                      self.py("extract_image_features.py", "--limit", 64, "--log-run", "--member", self.member,
-                             "--device", self.args.device))
+                             "--device", self.args.device,
+                             *self.supersede_args(activity="feature_extraction", run_type="debug")))
         self.run("feature extraction (all images)",
-                 self.py("extract_image_features.py", "--log-run", "--member", self.member, "--device", self.args.device))
+                 self.py("extract_image_features.py", "--log-run", "--member", self.member, "--device", self.args.device,
+                         *self.supersede_args(activity="feature_extraction", run_type="final")))
 
     def train(self, key, model_args, seed, run_type, extra=(), label=None):
         task_name = self.plan["task_name"]
@@ -310,7 +323,7 @@ class Pipeline:
         self.run(f"train {label or key}" + ("" if key == "majority" else f" seed {seed}") + f" ({run_type})",
                  self.py("train.py", "--task", self.args.task, *model_args, *seed_args, "--run-type", run_type,
                          "--device", self.args.device, "--member", self.member, "--purpose", purpose, *extra,
-                         *self.rerun_args(failed)))
+                         *(self.rerun_args(failed) or self.supersede_args(**match))))
 
     def smoke_tests(self):
         say("GPU smoke tests (debug: 10% of training data, 2 epochs)")
@@ -331,6 +344,8 @@ class Pipeline:
                  self.py("evaluate_final.py", "--task", task, "--member", m, "--device", self.args.device))
         self.run("experiment log and Tables 1-2", [sys.executable, "-m", "scripts.aggregate_runs"])
         self.run("results tables and figures", self.py("summarise.py", "--task", task, "--member", m))
+        self.run("significance tests (from saved test predictions; no training)",
+                 self.py("significance.py", "--task", task, "--member", m), required=False)
         self.run("energy figures", self.py("energy_figures.py", "--part", part, "--member", m), required=False)
         self.run("scaling, dominance and machine consistency", self.py("env_report.py", "--part", part, "--member", m),
                  required=False)
@@ -384,6 +399,12 @@ def main():
     parser.add_argument("--task", required=True, choices=list(PLANS))
     parser.add_argument("--member", default=os.environ.get("CRISISMMD_MEMBER", "UCLGPU"),
                         help="experiment-ID prefix for every run on this machine (default UCLGPU)")
+    parser.add_argument("--supersedes", default=None, metavar="OLD_MEMBER",
+                        help="link every run to the matching finished run of this earlier execution (rerun_of)")
+    parser.add_argument("--rerun-reason", default=("planned re-execution of the full pipeline after fixing the "
+                        "environment-hash check, the feature-extraction setup/loop timing split and the wasted-compute "
+                        "formula; this execution is the reported result"),
+                        help="rerun_reason recorded with --supersedes")
     parser.add_argument("--device", default="cuda", help="cuda for real runs; cpu only to test the pipeline")
     parser.add_argument("--expect-gpu", default="4070 Ti SUPER", help="refuse to run on any other GPU model")
     parser.add_argument("--idle-seconds", type=int, default=120)

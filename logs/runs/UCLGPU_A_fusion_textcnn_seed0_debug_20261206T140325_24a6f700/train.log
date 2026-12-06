@@ -1,7 +1,0 @@
-UCLGPU_A_fusion_textcnn_seed0_debug_20261206T140325_24a6f700: task=informative model=fusion_textcnn seed=0 run_type=debug device=cuda
-train rows 960, excluded (missing image) 0, vocab 1210
-trainable parameters: 517,422
-  epoch  1  train_loss 0.6638  val_loss 0.5180  val_macro_f1 0.7439  *
-  epoch  2  train_loss 0.4835  val_loss 0.4335  val_macro_f1 0.7757  *
-selected epoch 2 (max_epochs)
-val macro-F1 0.7757  val acc 0.8112

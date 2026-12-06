@@ -34,7 +34,8 @@ class RunTaskTests(unittest.TestCase):
         (d / "summary.json").write_text(json.dumps(rec))
 
     def pipeline(self):
-        args = SimpleNamespace(task="informative", member="UCLGPU", dry_run=True, device="cuda")
+        args = SimpleNamespace(task="informative", member="UCLGPU", dry_run=True, device="cuda",
+                               supersedes=None, rerun_reason="planned re-execution")
         p = run_task.Pipeline(args)
         p.purpose_note = "test"
         return p
@@ -64,6 +65,20 @@ class RunTaskTests(unittest.TestCase):
         p.train("fusion_textcnn", ["--model", "fusion"], 0, "final")
         self.assertEqual(len(p.steps), 1)
 
+    def test_supersedes_links_to_previous_execution(self):
+        self.write(record("OLD_A_fusion_textcnn_seed0_final_a", started_at="2026-12-01T09:00:00+00:00"))
+        self.write(record("OLD_A_fusion_textcnn_seed0_final_b", started_at="2026-12-01T10:00:00+00:00"))
+        self.write(record("OLD_A_fusion_textcnn_seed1_final_c", seed=1))
+        p = self.pipeline()
+        p.args.supersedes = "OLD"
+        p.train("fusion_textcnn", ["--model", "fusion"], 0, "final")
+        cmd = p.steps[0]["command"]
+        self.assertEqual(cmd[cmd.index("--rerun-of") + 1], "OLD_A_fusion_textcnn_seed0_final_b")
+        self.assertEqual(cmd[cmd.index("--rerun-reason") + 1], "planned re-execution")
+        p.args.supersedes = None
+        p.train("fusion_textcnn", ["--model", "fusion"], 2, "final")
+        self.assertNotIn("--rerun-of", p.steps[1]["command"])
+
     def test_debug_smoke_needs_fraction_below_one(self):
         self.write(record("UCLGPU_A_fusion_textcnn_seed0_debug_x", run_type="debug", dataset_fraction=1.0))
         p = self.pipeline()
@@ -86,6 +101,16 @@ class EnvironmentLockTests(unittest.TestCase):
             other_hash, mismatches = environment_state(lock)
             self.assertEqual(len(mismatches), 2)
             self.assertNotEqual(other_hash, same_hash)
+
+    def test_setuptools_vendored_copies_are_ignored(self):
+        """Importing setuptools appends setuptools/_vendor (with its own older 'packaging') to sys.path."""
+        import setuptools  # noqa: F401
+        from importlib import metadata
+        from scripts.run_logger import environment_state
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = Path(tmp) / "lock.txt"
+            lock.write_text(f"packaging=={metadata.version('packaging')}\n")
+            self.assertEqual(environment_state(lock)[1], [])
 
 
 class EnvReportTests(unittest.TestCase):
