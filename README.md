@@ -1,5 +1,8 @@
 # Deep Learning Coursework
 
+> **Branch `ucl-gpu-runs`: ground-truth results.** All reported runs use one UCL RTX 4070 Ti SUPER machine
+> and one pinned environment (`envs/`). Setup and run instructions: [UCL_GPU_RUNS.md](UCL_GPU_RUNS.md).
+
 Download and prepare **CrisisMMD v2.0** for the compulsory tweet–image classification tasks. This repository contains the preparation script and instructions; each teammate downloads the data locally.
 
 ## Repository structure
