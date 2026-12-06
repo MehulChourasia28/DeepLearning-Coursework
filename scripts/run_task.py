@@ -149,7 +149,10 @@ class Pipeline:
             if self.args.expect_gpu.lower() not in gpu.lower():
                 problems.append(f"GPU is '{gpu}', expected '{self.args.expect_gpu}'. All ground-truth runs must use "
                                 "the same machine; use --expect-gpu only if the group agreed to change it.")
-            others = self.other_gpu_processes()
+            others, display = self.other_gpu_processes()
+            if display:
+                print(f"  note: graphics-only GPU processes {display} (e.g. the Xorg display server) stay resident; "
+                      "their draw is part of the idle baseline, so they don't block the run")
             if others:
                 msg = f"other processes are using the GPU: {others}"
                 (warnings if self.args.allow_other_gpu else problems).append(
@@ -201,15 +204,18 @@ class Pipeline:
         print("  pre-flight OK" if not problems else "  (dry run: continuing despite problems)")
 
     def other_gpu_processes(self):
+        """(compute PIDs, graphics-only PIDs) on GPU 0. Only compute jobs block a run: a display server such as
+        Xorg is always resident on a workstation GPU and its small draw is captured by the idle baseline."""
         try:
             import pynvml
             pynvml.nvmlInit()
             h = pynvml.nvmlDeviceGetHandleByIndex(0)
-            procs = pynvml.nvmlDeviceGetComputeRunningProcesses(h) + pynvml.nvmlDeviceGetGraphicsRunningProcesses(h)
+            compute = {p.pid for p in pynvml.nvmlDeviceGetComputeRunningProcesses(h)} - {os.getpid()}
+            graphics = {p.pid for p in pynvml.nvmlDeviceGetGraphicsRunningProcesses(h)} - {os.getpid()} - compute
             pynvml.nvmlShutdown()
-            return sorted({p.pid for p in procs if p.pid != os.getpid()})
+            return sorted(compute), sorted(graphics)
         except Exception:
-            return []
+            return [], []
 
     def snapshot(self, when):
         """Plain-text machine facts at the start and end of the pipeline (constancy evidence)."""
