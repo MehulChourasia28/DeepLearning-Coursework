@@ -84,6 +84,7 @@
     ]
   },
   "fields_with_more_than_one_value": [],
+  "expected_to_vary": {},
   "telemetry": {
     "runs_with_samples": 21,
     "runs_with_other_gpu_processes": [],
