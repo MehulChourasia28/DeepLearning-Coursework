@@ -1,0 +1,23 @@
+# Top-level packages for the UCL GPU environment (Parts A, B and C share this one environment).
+# The exact, fully resolved versions actually installed are in requirements-ucl-gpu.lock.txt.
+#
+# Differences from the group's crisismmd-gpu.yml on main:
+#   - codecarbon 3.3.2 (was 2.8.2): scripts/run_logger.py needs force_carbon_intensity_g_co2e_kwh,
+#     output_handlers and the per-component GPU (NVML) readings, which 2.8.2 does not provide.
+#   - tensorboard 2.21.0: the run logger writes TensorBoard scalars for every run.
+#   - torch/torchvision come from PyPI. On Linux, PyPI's torch==2.5.1 already bundles CUDA 12.4,
+#     so no --extra-index-url is needed.
+#   - jupyter, transformers and timm are left out: no script uses them.
+torch==2.5.1
+torchvision==0.20.1
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+matplotlib==3.9.2
+pillow==11.0.0
+requests==2.32.3
+pyyaml==6.0.2
+tqdm==4.67.1
+psutil
+codecarbon==3.3.2
+tensorboard==2.21.0

@@ -23,6 +23,10 @@ import psutil
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
+import hashlib
+import os
+import subprocess
+
 RUN_TYPES = {"debug", "exploratory", "final", "failed"}
 WORKFLOW_STAGES = {"development", "final_training", "evaluation",
                    "part_c_extension", "artefact_production"}
@@ -62,6 +66,95 @@ def _cpu_name():
     except OSError:
         pass
     return platform.processor() or platform.machine()
+
+
+def _read(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def _git_state():
+    """Commit and whether tracked files differ from it, so every result can be traced to exact code."""
+    try:
+        run = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, timeout=10).stdout.strip()
+        commit = run("rev-parse", "HEAD") or None
+        dirty = bool(run("status", "--porcelain", "--untracked-files=no")) if commit else None
+        return commit, dirty
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+
+
+LOCK_FILE = Path(__file__).resolve().parents[1] / "envs" / "requirements-ucl-gpu.lock.txt"
+
+
+def _norm(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def environment_state(lock_file=LOCK_FILE):
+    """(environment_hash, mismatches) against the lock file shared by Parts A, B and C."""
+    from importlib import metadata
+    installed = {_norm(d.metadata["Name"]): d.version for d in metadata.distributions() if d.metadata["Name"]}
+    try:
+        lines = Path(lock_file).read_text().splitlines()
+    except OSError:
+        return None, [f"lock file not found: {lock_file}"]
+    locked = {}
+    for line in lines:
+        line = line.split("#")[0].strip()
+        if "==" in line:
+            name, version = line.split("==", 1)
+            locked[_norm(name)] = version.strip()
+    mismatches = [f"{n}: locked {v}, installed {installed.get(n, 'missing')}"
+                  for n, v in sorted(locked.items()) if installed.get(n) != v]
+    digest = hashlib.sha256("\n".join([platform.python_version()] + [
+        f"{n}=={installed.get(n, 'missing')}" for n in sorted(locked)]).encode()).hexdigest()[:16]
+    return digest, mismatches
+
+
+def machine_fingerprint(cuda):
+    """Hardware/software facts that must stay constant for runs to be comparable."""
+    freq = None
+    try:
+        freq = psutil.cpu_freq()
+    except Exception:
+        pass
+    info = {
+        "hostname": platform.node(),
+        "cpu_count_logical": os.cpu_count(),
+        "cpu_count_physical": psutil.cpu_count(logical=False),
+        "cpu_freq_max_mhz": round(freq.max, 1) if freq and freq.max else None,
+        "cpu_scaling_governor": _read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
+        "rapl_readable": os.access("/sys/class/powercap/intel-rapl:0/energy_uj", os.R_OK),
+        "python_version": platform.python_version(),
+        "environment_hash": None, "environment_matches_lock": None,
+        "cuda_runtime_version": torch.version.cuda,
+        "cudnn_version": torch.backends.cudnn.version() if cuda else None,
+        "gpu_uuid": None, "gpu_driver_version": None, "gpu_memory_total_gb": None,
+        "gpu_power_limit_w": None, "gpu_max_sm_clock_mhz": None, "gpu_persistence_mode": None,
+    }
+    env_hash, mismatches = environment_state()
+    info.update(environment_hash=env_hash, environment_matches_lock=not mismatches)
+    if cuda:
+        try:
+            import pynvml
+            pynvml.nvmlInit()
+            handle = pynvml.nvmlDeviceGetHandleByIndex(torch.cuda.current_device())
+            text = lambda v: v.decode() if isinstance(v, bytes) else v
+            info.update(
+                gpu_uuid=text(pynvml.nvmlDeviceGetUUID(handle)),
+                gpu_driver_version=text(pynvml.nvmlSystemGetDriverVersion()),
+                gpu_memory_total_gb=round(pynvml.nvmlDeviceGetMemoryInfo(handle).total / 1024**3, 2),
+                gpu_power_limit_w=pynvml.nvmlDeviceGetEnforcedPowerLimit(handle) / 1000,
+                gpu_max_sm_clock_mhz=pynvml.nvmlDeviceGetMaxClockInfo(handle, pynvml.NVML_CLOCK_SM),
+                gpu_persistence_mode=bool(pynvml.nvmlDeviceGetPersistenceMode(handle)),
+            )
+            pynvml.nvmlShutdown()
+        except Exception as exc:  # never lose a run because a fingerprint field is unreadable
+            info["gpu_fingerprint_error"] = f"{type(exc).__name__}: {exc}"
+    return info
 
 
 def _float_or_none(value):
@@ -126,6 +219,9 @@ class RunLogger:
         self.last_epoch = 0
         self.step = 0
         cuda = torch.cuda.is_available()
+        self.cuda = cuda
+        self.loop_started = self.loop_ended = None
+        git_commit, git_dirty = _git_state()
         self.summary = {
             **self.config, "run_status": "registered", "original_run_type": None,
             "failure_reason": None, "started_at": None, "finished_at": None,
@@ -153,6 +249,11 @@ class RunLogger:
             "torch_version": str(torch.__version__), "tensorboard_version": version("tensorboard"),
             "trainable_parameters": None,
             "cache_output_paths": [],
+            "setup_seconds": None, "training_loop_seconds": None,
+            "gpu_peak_memory_mb": None,
+            "deterministic_algorithms": None, "cudnn_deterministic": None, "cudnn_benchmark": None,
+            "git_commit": git_commit, "git_dirty": git_dirty,
+            **machine_fingerprint(cuda),
             "missing_measurements": self.config.get("missing_measurements") or "",
         }
 
@@ -169,6 +270,8 @@ class RunLogger:
         self.path.mkdir(parents=True, exist_ok=False)
         _write_json(self.path / "config.json", self.config)
         self._persist()
+        if self.cuda:
+            torch.cuda.reset_peak_memory_stats()
         self.writer = SummaryWriter(str(self.path / "tensorboard"), flush_secs=5)
         self.writer.add_text("Run/config", json.dumps(_clean(self.config), indent=2), 0)
         self.started = time.perf_counter()
@@ -326,6 +429,15 @@ class RunLogger:
         self.writer.add_scalar("F1/test_final", value, self.last_epoch)
         self._persist()
 
+    def mark_training_start(self):
+        """Call right before the data-dependent work. Time before it is setup."""
+        self._synchronize()
+        self.loop_started = time.perf_counter()
+
+    def mark_training_end(self):
+        self._synchronize()
+        self.loop_ended = time.perf_counter()
+
     def early_stop(self):
         self.summary["run_status"] = "early-stopped"
         self._persist()
@@ -428,7 +540,19 @@ class RunLogger:
         except Exception as measurement_error:
             self._note_missing(f"Tracker finalization: {measurement_error}")
         finally:
-            self.summary.update(finished_at=_now(), runtime_seconds=time.perf_counter()-self.started)
+            ended = time.perf_counter()
+            self.summary.update(finished_at=_now(), runtime_seconds=ended - self.started)
+            if self.loop_started is not None:
+                self.summary.update(setup_seconds=self.loop_started - self.started,
+                                    training_loop_seconds=(self.loop_ended or ended) - self.loop_started)
+            self.summary.update(deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
+                                cudnn_deterministic=torch.backends.cudnn.deterministic,
+                                cudnn_benchmark=torch.backends.cudnn.benchmark)
+            if self.cuda:
+                try:
+                    self.summary["gpu_peak_memory_mb"] = torch.cuda.max_memory_allocated() / 1024**2
+                except Exception:
+                    pass
             if not self.track_energy:
                 self._note_missing("Energy tracking explicitly disabled; energy/emissions are null")
             if self.energy_output is not None and self.energy_output.error:

@@ -1,0 +1,16 @@
+# Conda environment for every training run on the UCL RTX 4070 Ti SUPER machine (Parts A, B and C).
+# One environment for all parts, so the software stack stays constant between runs. Create it ONCE and keep it:
+# don't install or upgrade anything in it. Every run records an environment hash and scripts/run_task.py refuses
+# to start if installed packages differ from requirements-ucl-gpu.lock.txt.
+#
+# Create:   conda env create -f envs/crisismmd-ucl-gpu.yml
+# Or use:   bash ucl/setup_env.sh        (installs Miniforge in your home directory first if needed)
+name: crisismmd-ucl-gpu
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12.3   # exact patch version the lock file was resolved with
+  - pip
+  - pip:
+      - -r requirements-ucl-gpu.lock.txt
