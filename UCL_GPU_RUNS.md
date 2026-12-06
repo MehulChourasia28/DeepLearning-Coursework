@@ -142,6 +142,25 @@ git commit -m "Part B ground-truth runs on UCL RTX 4070 Ti SUPER"
 git push origin ucl-gpu-runs
 ```
 
+## 2c. Example figures: real images and tweets (no training)
+
+The brief's qualitative analysis is produced by the pipeline: Part A `fusion_examples.png` (6 cases where fusion
+helps or fails), Part B `error_examples.png` (6 errors, rarest class first), `confusion_pairs.csv`,
+`class_tradeoff*.png` and the per-class table with the number correct per seed (`summary.md`).
+
+`scripts/compare_models.py` puts models side by side on test examples (selected runs; "seeds right" uses all
+three seeds). It reads only `logs/runs` and the images, so it can be run at any time:
+
+```bash
+python scripts/compare_models.py --task informative          # best vs worst learned model
+python scripts/compare_models.py --task humanitarian
+python scripts/compare_models.py --task humanitarian --class affected_individuals \
+    --models fusion_textcnn_weighted_loss fusion_textcnn image_weighted_loss text_textcnn
+python scripts/compare_models.py --task humanitarian --models image text_textcnn --pick random --seed 1
+```
+
+Outputs: `results/summary/<task>/final/comparisons/<name>.png` and `.csv`.
+
 ## 3. After it finishes: commit and push the results
 
 ```bash

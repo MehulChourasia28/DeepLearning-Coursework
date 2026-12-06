@@ -261,25 +261,59 @@ def read_predictions(run, split):
 
 
 def lenient_mojibake_fix(text):
-    """Display-only repair: also handles bytes undefined in cp1252 (e.g. the end of 'â€\\x9d') and drops
-    orphaned bytes whose partner was lost upstream (e.g. 'Â ' where a non-breaking space became a space).
+    """Display-only repair of UTF-8 that was mis-decoded as cp1252 ('â€™' -> '’') or Mac Roman ('‚Ä¶' -> '…').
+
+    Works on each run of non-ASCII characters separately, so genuine accents elsewhere in the tweet ('café') are
+    kept. A run is re-decoded only if it round-trips cleanly, or if it starts like cp1252 mojibake (â, Ã, Â, ð):
+    then bytes undefined in cp1252 (e.g. the end of 'â€\x9d') are allowed and orphaned bytes whose partner was
+    lost upstream (e.g. 'Â ' where a non-breaking space became a space) are dropped.
 
     Not used for training, so the text the models saw stays exactly as in crisismmd.text.
     """
-    if not re.search("[âÃÂð]", text):
-        return text
+    return re.sub(r"[^\x00-\x7f]+", lambda m: repair_run(m.group()), text)
+
+
+def repair_run(run):
     try:
         raw = b"".join(ch.encode("cp1252") if ch not in "\x81\x8d\x8f\x90\x9d" else ch.encode("latin-1")
-                       for ch in text)
-    except UnicodeError:  # contains characters outside cp1252, so it was not simply mis-decoded
-        return fix_mojibake(text)
-    return raw.decode("utf-8", errors="ignore")
+                       for ch in run)
+    except UnicodeError:  # characters outside cp1252 (emoji, Mac Roman mojibake, ...)
+        return mac_roman_fix(run)
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    fixed = mac_roman_fix(run)
+    if fixed != run:
+        return fixed
+    return raw.decode("utf-8", errors="ignore") if run[0] in "âÃÂð" else run
+
+
+def mac_roman_fix(text):
+    """Display-only repair of UTF-8 that was mis-decoded as Mac Roman ('‚Ä¶' -> '…', '‚Äô' -> '’'): each run of
+    two or more non-ASCII characters is re-decoded only if it round-trips cleanly, so genuine text is kept."""
+    def repair(match):
+        try:
+            return match.group().encode("mac_roman").decode("utf-8")
+        except UnicodeError:
+            return match.group()
+    return re.sub(r"[^\x00-\x7f]{2,}", repair, text)
 
 
 def display_text(text, width=48, max_lines=5):
+    # Remnants whose bytes were partly lost before publication: a split emoji whose third byte became a space
+    # ('á½ 1', '·Ω 1') and a lone Mac Roman '¬' (an orphaned non-breaking-space byte).
+    text = re.sub("(?:á½|á¼|·Ω|·º).?[0-9A-Fa-f]", "", text)
+    text = re.sub("¬(?=\\s)", "", text)
+    text = re.sub("¬(?=\\d)", "€", text)  # '€' whose first two bytes were lost: 'â‚¬60m' -> '¬60m'
+    text = text.replace("\xa0", " ")
     text = html.unescape(lenient_mojibake_fix(text))
+    # Emoji split upstream into a 4-digit code point plus a literal hex digit ('ὤF' = U+1F64F 🙏): drop them,
+    # like the other emoji below (the figure font has no emoji glyphs).
+    text = re.sub("[\u1f00-\u1fff][0-9A-Fa-f]", "", text)
     text = re.sub(r"https?://\S+", "", text)
-    text = "".join(ch for ch in text if ord(ch) < 0x2000 or ch in "’‘“”—–…")  # drop glyphs fonts lack (emoji)
+    text = "".join(ch for ch in text if ord(ch) < 0x2000 or ch in "’‘“”—–…€")  # drop glyphs fonts lack (emoji)
+    text = re.sub(" {2,}", " ", text)
     lines = textwrap.wrap(text.strip(), width)
     return "\n".join(lines[:max_lines]) + (" …" if len(lines) > max_lines else "")
 
@@ -527,7 +561,7 @@ def error_examples(selected, task, split, out_dir, model_key, compare_key, data_
         heading=lambda row: f"{short(row['label'])} → {short(row['pred'])}",
         heading_color=lambda row: plotting.SERIES[1] if row["label"] == rarest else plotting.TEXT,
         details=lambda row: (f"true: {short(row['label'])}  ·  {row['event_name'].replace('_', ' ')}\n"
-                             f"predicted: {short(row['pred'])} (p = {row['p_pred']:.2f}; p(true) = {row['p_true']:.2f})"
+                             f"predicted: {short(row['pred'])} (p = {row['p_pred']:.2f}, p(true) = {row['p_true']:.2f})"
                              + (f"\n{compare_label}: {'✓' if row['compare_correct'] else '✗'} {short(row['compare_pred'])}"
                                 if compare_label else "")))
 
