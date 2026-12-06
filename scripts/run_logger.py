@@ -96,7 +96,7 @@ def _norm(name):
 def environment_state(lock_file=LOCK_FILE):
     """(environment_hash, mismatches) against the lock file shared by Parts A, B and C."""
     from importlib import metadata
-    installed = {_norm(d.metadata["Name"]): d.version for d in metadata.distributions() if d.metadata["Name"]}
+    # installed = {_norm(d.metadata["Name"]): d.version for d in metadata.distributions() if d.metadata["Name"]}
     try:
         lines = Path(lock_file).read_text().splitlines()
     except OSError:
@@ -107,6 +107,16 @@ def environment_state(lock_file=LOCK_FILE):
         if "==" in line:
             name, version = line.split("==", 1)
             locked[_norm(name)] = version.strip()
+    
+    def installed_version(name):
+        # metadata.version() resolves like an import: first match on sys.path wins, so copies bundled
+        # inside setuptools/_vendor (an older "packaging") no longer cause a false mismatch.
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return None
+
+    installed = {n: installed_version(n) for n in locked}
     mismatches = [f"{n}: locked {v}, installed {installed.get(n, 'missing')}"
                   for n, v in sorted(locked.items()) if installed.get(n) != v]
     digest = hashlib.sha256("\n".join([platform.python_version()] + [
