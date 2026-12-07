@@ -51,15 +51,21 @@ NAMES = {"majority": "Majority class", "text_textcnn": "Text (TextCNN)", "text_b
          "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss",
          "image_weighted_loss": "Image (ResNet18) + weighted loss",
          "fusion_textcnn_weighted_loss": "Fusion (TextCNN) + weighted loss",
-         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler"}
+         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler",
+         # Part C2: event-balanced sampling (the change) and uniform resampling (the controlled ablation)
+         "fusion_textcnn_event_balanced": "Fusion (TextCNN) + event-balanced sampling",
+         "fusion_textcnn_uniform_resample": "Fusion (TextCNN) + uniform resampling",
+         "image_event_balanced": "Image (ResNet18) + event-balanced sampling"}
 # Display order: each model directly followed by its intervention variants (Part A order is unchanged).
 ORDER = ["majority", "text_textcnn", "text_textcnn_weighted_loss", "text_bilstm", "image", "image_weighted_loss",
-         "fusion_textcnn", "fusion_textcnn_weighted_loss", "fusion_textcnn_weighted_sampler", "fusion_bilstm"]
+         "image_event_balanced", "fusion_textcnn", "fusion_textcnn_weighted_loss", "fusion_textcnn_weighted_sampler",
+         "fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample", "fusion_bilstm"]
 # One fixed colour per model, the same as in energy_figures.py, so a model keeps its colour in every figure and part.
 COLORS = {"majority": "#2a78d6", "text_textcnn": "#eb6834", "text_bilstm": "#6250d6", "image": "#1baf7a",
           "fusion_textcnn": "#eda100", "fusion_bilstm": "#e87ba4", "text_textcnn_weighted_loss": "#a8441a",
           "image_weighted_loss": "#0e7551", "fusion_textcnn_weighted_loss": "#008300",
-          "fusion_textcnn_weighted_sampler": "#e34948"}
+          "fusion_textcnn_weighted_sampler": "#e34948", "fusion_textcnn_event_balanced": "#008300",
+          "fusion_textcnn_uniform_resample": "#e34948", "image_event_balanced": "#0e7551"}
 # Design comparisons: (model, baseline, what the comparison means). A pair is used only when both models exist,
 # so Part A uses the first four and Part B the modality and intervention pairs.
 COMPARISONS = [
@@ -72,6 +78,12 @@ COMPARISONS = [
     ("fusion_textcnn_weighted_sampler", "fusion_textcnn_weighted_loss", "weighted sampler instead of weighted loss"),
     ("text_textcnn_weighted_loss", "text_textcnn", "class-weighted loss instead of plain cross-entropy (text)"),
     ("image_weighted_loss", "image", "class-weighted loss instead of plain cross-entropy (image)"),
+    ("fusion_textcnn_event_balanced", "fusion_textcnn", "C2 hypothesis: event-balanced sampling vs plain shuffling"),
+    ("fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample",
+     "C2 ablation: event balancing itself (same resampling mechanics)"),
+    ("fusion_textcnn_uniform_resample", "fusion_textcnn", "C2 ablation: resampling with replacement itself"),
+    ("image", "text_textcnn", "image-only instead of text-only"),
+    ("image_event_balanced", "image", "event-balanced sampling on the image model"),
 ]
 CONSISTENCY_FIELDS = ["hostname", "gpu_model", "gpu_uuid", "gpu_driver_version", "gpu_memory_total_gb",
                       "gpu_power_limit_w", "gpu_max_sm_clock_mhz", "cpu_model", "cpu_count_logical",

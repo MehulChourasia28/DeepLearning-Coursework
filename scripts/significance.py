@@ -7,8 +7,9 @@ For each comparison (model vs baseline) on the same test examples:
     Gives a 95% confidence interval and a two-sided p-value.
   - McNemar's exact test per seed on paired correctness (b = only the model right, c = only the baseline right).
   - Holm-Bonferroni correction of the bootstrap p-values within each family of comparisons: "primary" = the
-    comparisons the brief asks for (Part A: all of them), "secondary" = extra analyses (Part B: the intervention on
-    text and image, the weighted sampler, BiLSTM). Extras therefore don't weaken the headline tests.
+    comparisons the brief asks for (Part A: all of them; Part C2: the hypothesis and its controlled ablation),
+    "secondary" = extra analyses (Part B: the intervention on text and image, the weighted sampler, BiLSTM;
+    Part C2: modalities under event shift, event-balanced image, BiLSTM). Extras don't weaken the headline tests.
 
 Reads the linked test-evaluation records of one member's final runs (logs/runs/<eval id>/predictions_test.csv).
 Writes results/summary/<task>/final/significance.csv and significance.md.
@@ -33,7 +34,10 @@ NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm"
          "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
          "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss", "image_weighted_loss": "Image + weighted loss",
          "fusion_textcnn_weighted_loss": "Fusion (TextCNN) + weighted loss",
-         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler"}
+         "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler",
+         "fusion_textcnn_event_balanced": "Fusion + event-balanced sampling",
+         "fusion_textcnn_uniform_resample": "Fusion + uniform resampling",
+         "image_event_balanced": "Image + event-balanced sampling"}
 COMPARISONS = {  # (model, baseline, question it answers[, family]); family defaults to "primary"
     "informative": [
         ("fusion_textcnn", "text_textcnn", "Does adding the image branch help the TextCNN text model?"),
@@ -58,6 +62,23 @@ COMPARISONS = {  # (model, baseline, question it answers[, family]); family defa
          "Is the weighted sampler different from class-weighted loss?", "secondary"),
         ("fusion_bilstm", "fusion_textcnn", "Does swapping TextCNN for BiLSTM change the fusion model?", "secondary"),
         ("text_bilstm", "text_textcnn", "Does swapping TextCNN for BiLSTM change the text-only model?", "secondary"),
+    ],
+    "event_shift": [  # Part C2: test = the unseen Mexico earthquake
+        ("fusion_textcnn_event_balanced", "fusion_textcnn",
+         "Hypothesis: does event-balanced sampling change fusion on the unseen event?"),
+        ("fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample",
+         "Ablation: event balancing itself (same resampling mechanics, only the event weights differ)"),
+        ("fusion_textcnn_uniform_resample", "fusion_textcnn",
+         "Ablation: resampling with replacement itself (equal weights vs plain shuffling)"),
+        ("fusion_textcnn", "text_textcnn", "Does adding the image branch help text under event shift?", "secondary"),
+        ("fusion_textcnn", "image", "Does adding the text branch help the image model under event shift?",
+         "secondary"),
+        ("image", "text_textcnn", "Is image-only different from text-only under event shift?", "secondary"),
+        ("image_event_balanced", "image", "Does event-balanced sampling change the image model?", "secondary"),
+        ("fusion_bilstm", "fusion_textcnn", "Does BiLSTM instead of TextCNN change fusion under event shift?",
+         "secondary"),
+        ("text_bilstm", "text_textcnn", "Does BiLSTM instead of TextCNN change text-only under event shift?",
+         "secondary"),
     ],
 }
 

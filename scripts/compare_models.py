@@ -42,7 +42,9 @@ NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm"
          "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
          "text_textcnn_weighted_loss": "Text + weighted loss", "image_weighted_loss": "Image + weighted loss",
          "fusion_textcnn_weighted_loss": "Fusion + weighted loss",
-         "fusion_textcnn_weighted_sampler": "Fusion + weighted sampler"}
+         "fusion_textcnn_weighted_sampler": "Fusion + weighted sampler",
+         "fusion_textcnn_event_balanced": "Fusion + event-balanced", "fusion_textcnn_uniform_resample":
+         "Fusion + uniform resampling", "image_event_balanced": "Image + event-balanced"}
 SHORT = {"rescue_volunteering_or_donation_effort": "rescue/donation",
          "infrastructure_and_utility_damage": "infrastructure damage",
          "other_relevant_information": "other relevant", "not_humanitarian": "not humanitarian",

@@ -4,7 +4,8 @@
 #
 #   conda activate crisismmd-ucl-gpu
 #   bash ucl/start_task.sh A                 # Part A
-#   bash ucl/start_task.sh B                 # Part B (C is added later)
+#   bash ucl/start_task.sh B                 # Part B
+#   bash ucl/start_task.sh C                 # Part C2 (generalisation to a new disaster)
 #   bash ucl/start_task.sh A --dry-run       # extra arguments go to scripts/run_task.py
 #
 # Then:  tmux attach -t crisismmd-A    (detach again with Ctrl-b then d; the run keeps going)
@@ -16,7 +17,8 @@ part="${1:-}"; shift || true
 case "$part" in
   A|a) task=informative; part=A ;;
   B|b) task=humanitarian; part=B ;;
-  *) echo "usage: bash ucl/start_task.sh A|B [run_task.py options]   (Part C is not set up yet)" >&2; exit 2 ;;
+  C|c) task=event_shift; part=C ;;
+  *) echo "usage: bash ucl/start_task.sh A|B|C [run_task.py options]" >&2; exit 2 ;;
 esac
 
 python_bin="$(command -v python || true)"

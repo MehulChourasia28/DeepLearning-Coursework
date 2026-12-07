@@ -6,6 +6,7 @@ environmental guidance requires).
 
   python scripts/run_task.py --task informative          # Part A
   python scripts/run_task.py --task humanitarian         # Part B
+  python scripts/run_task.py --task event_shift          # Part C2
   python scripts/run_task.py --task humanitarian --dry-run
 
 Normally started inside tmux by `bash ucl/start_task.sh A` (or B), which also saves the console output.
@@ -33,6 +34,18 @@ Part B (humanitarian) follows the same order, with these differences:
     (TextCNN) with plain CE and fusion + class-weighted loss; extras: weighted loss on text and image, a
     weighted sampler on fusion, BiLSTM text and fusion)
   - after the per-part reports, a group-level report over all parts (results/environment/all_parts/)
+
+Part C2 (event_shift) replicates the design Helitha fixed before any C2 training (docs/part_c.md):
+  - after the idle baseline and the (reused) feature cache, the event split is built: train = Harvey, Irma,
+    Maria, Iraq-Iran, Sri Lanka (10,399); valid = California (1,195); test = Mexico (1,114), with overlap and
+    near-duplicate checks (scripts/build_event_split.py). The vocabulary is built from the training events only.
+  - smoke tests of the two sampling options; no exploratory runs (nothing is tuned on California)
+  - final training: majority + text, image, fusion (baseline), fusion + event-balanced sampling (the change),
+    fusion + uniform resampling (the controlled ablation); extras: event-balanced image, BiLSTM text and fusion
+  - every C2 record is in workflow stage part_c_extension; Mexico is evaluated only after the median-validation
+    (California) selection is recorded
+  - after evaluation: the pre-registered decision rule, Mexico re-scored without near-duplicates, and comparison
+    figures (scripts/c2_analysis.py, scripts/compare_models.py)
 """
 import argparse
 import json
@@ -90,7 +103,37 @@ PLANS = {
                         ("fusion_textcnn_weighted_sampler", ["--model", "fusion", "--text-encoder", "textcnn",
                                                              "--imbalance", "weighted_sampler"])],
     },
-    # "event_shift" (Part C2) is added when Part C is run.
+    "event_shift": {
+        # Part C2, replicating the design Helitha fixed before any C2 training (docs/part_c.md): hypothesis =
+        # event-balanced sampling helps on the unseen Mexico earthquake; baseline = plain fusion; controlled
+        # ablation = uniform resampling (same sampler, equal weights). Then the agreed extras (secondary).
+        "part": "C", "task_name": "binary_informativeness_event_shift",
+        "majority": True,
+        "prepare": [("event split: Harvey/Irma/Maria/Iraq-Iran/Sri Lanka -> California (valid) -> Mexico (test); "
+                     "overlap and near-duplicate checks", ["build_event_split.py"])],
+        "models": [("text_textcnn", ["--model", "text", "--text-encoder", "textcnn"]),
+                   ("image", ["--model", "image"]),
+                   ("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
+                   ("fusion_textcnn_event_balanced", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                      "--sampling", "event_balanced"]),
+                   ("fusion_textcnn_uniform_resample", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                        "--sampling", "uniform_resample"]),
+                   ("image_event_balanced", ["--model", "image", "--sampling", "event_balanced"]),
+                   ("text_bilstm", ["--model", "text", "--text-encoder", "bilstm"]),
+                   ("fusion_bilstm", ["--model", "fusion", "--text-encoder", "bilstm"])],
+        "smoke": [("fusion_textcnn_event_balanced", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                     "--sampling", "event_balanced"]),
+                  ("fusion_textcnn_uniform_resample", ["--model", "fusion", "--text-encoder", "textcnn",
+                                                       "--sampling", "uniform_resample"])],
+        # No exploratory runs: the design was fixed in advance and nothing is tuned on California.
+        "analyses": [("C2 pre-registered decision rule and near-duplicate sensitivity (saved predictions only)",
+                      ["c2_analysis.py"]),
+                     ("C2 comparison figures: hypothesis (event-balanced vs plain fusion)",
+                      ["compare_models.py", "--task", "event_shift", "--models", "fusion_textcnn_event_balanced",
+                       "fusion_textcnn"]),
+                     ("C2 comparison figures: best vs worst learned model", ["compare_models.py", "--task",
+                                                                           "event_shift"])],
+    },
 }
 
 
@@ -211,7 +254,9 @@ class Pipeline:
                 (warnings if self.args.allow_other_gpu else problems).append(
                     msg + ("" if self.args.allow_other_gpu else " (they would distort energy and timing; "
                            "wait for them to finish, or pass --allow-other-gpu to record it and continue)"))
-        prepared = REPO / "data" / "crisismmd" / "prepared" / self.args.task
+        # Part C2's split is built by the pipeline itself (prepare step) from Part A's prepared data
+        source_task = "informative" if self.plan.get("prepare") else self.args.task
+        prepared = REPO / "data" / "crisismmd" / "prepared" / source_task
         report = REPO / "data" / "crisismmd" / "verification_report.json"
         if not all((prepared / f"{s}.tsv").exists() for s in ("train", "valid", "test")):
             problems.append(f"missing {prepared}/*.tsv: run `python scripts/prepare_crisismmd.py --workers 12`")
@@ -369,6 +414,12 @@ class Pipeline:
                          "--device", self.args.device, "--member", self.member, "--purpose", purpose, *extra,
                          *(self.rerun_args(failed) or self.supersede_args(**match))))
 
+    def prepare(self):
+        """Task-specific data preparation that needs the feature cache (Part C2: the event split). Deterministic,
+        so re-running it reproduces the same files."""
+        for label, script in self.plan.get("prepare", []):
+            self.run(label, self.py(*script))
+
     def smoke_tests(self):
         say("GPU smoke tests (debug: 10% of training data, 2 epochs)")
         for key, model_args in self.plan["smoke"]:
@@ -398,6 +449,8 @@ class Pipeline:
         self.run("results tables and figures", self.py("summarise.py", "--task", task, "--member", m))
         self.run("significance tests (from saved test predictions; no training)",
                  self.py("significance.py", "--task", task, "--member", m), required=False)
+        for label, script in self.plan.get("analyses", []):
+            self.run(label, self.py(*script, "--member", m), required=False)
         self.run("energy figures", self.py("energy_figures.py", "--part", part, "--member", m), required=False)
         self.run("scaling, dominance and machine consistency", self.py("env_report.py", "--part", part, "--member", m),
                  required=False)
@@ -429,6 +482,7 @@ class Pipeline:
             if not self.args.skip_idle:
                 self.idle_baseline()
             self.features()
+            self.prepare()
             if not self.args.skip_smoke:
                 self.smoke_tests()
             self.exploratory()

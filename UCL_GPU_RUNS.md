@@ -161,6 +161,27 @@ python scripts/compare_models.py --task humanitarian --models image text_textcnn
 
 Outputs: `results/summary/<task>/final/comparisons/<name>.png` and `.csv`.
 
+## 2d. Run Part C2 (generalisation to a new disaster)
+
+Same machine, environment and pipeline. It replicates the design Helitha fixed before his C2 runs
+(`docs/part_c.md`), now with the hypothesis, ablation and decision rule committed to git **before** any UCL C2
+training.
+
+```bash
+conda activate crisismmd-ucl-gpu
+python scripts/run_task.py --task event_shift --dry-run   # checks + plan; runs and writes nothing
+bash ucl/start_task.sh C                                   # real run in tmux session crisismmd-C
+```
+
+| Step | Run type / stage | What |
+|---|---|---|
+| 1 | debug / part_c_extension | A new 120 s idle baseline, filed under Part C |
+| 2 | not a run | Feature cache from Part A reused. **Event split built** (`scripts/build_event_split.py`): train = Harvey, Irma, Maria, Iraq-Iran, Sri Lanka (10,399); valid = California (1,195); test = Mexico (1,114). Checks: shared tweet/image IDs and paths, identical image files (SHA-256), identical normalised tweets, **near-duplicate tweets** (token Jaccard ≥ 0.8) and **near-duplicate images** (frozen-ResNet18 feature cosine ≥ 0.95). Report: `results/partC/event_split_report.json`; flagged rows: `results/partC/near_duplicates.json` |
+| 3 | debug / part_c_extension | Smoke tests of event-balanced sampling and uniform resampling |
+| 4 | final / part_c_extension | Majority + 8 configurations × seeds 0, 1, 2. **Design:** text (TextCNN), image, fusion (baseline), fusion + event-balanced sampling (the change), fusion + uniform resampling (the controlled ablation). **Extras:** event-balanced image, BiLSTM text and fusion. Vocabulary from the training events only; early stopping and selection on California only. No exploratory runs |
+| 5 | final / part_c_extension | Median-validation (California) selection recorded, then the one Mexico evaluation |
+| 6 | no training | Significance (primary family = hypothesis + ablation), the **pre-registered decision rule** (`decision_rule.md`), Mexico **re-scored without near-duplicates** (`near_duplicate_sensitivity.md`), comparison figures, seen-vs-unseen Mexico gap, event mix per epoch, energy for Part C, and the group report over A + B + C |
+
 ## 3. After it finishes: commit and push the results
 
 ```bash
@@ -187,6 +208,8 @@ median-validation checkpoints are copied to `checkpoints/partA/` (about 20 MB) a
 | `checkpoints/partA/` | Selected checkpoint per model (brief: reproducibility) |
 | `results/summary/humanitarian/final/` | Brief Part B: macro-F1, weighted-F1, accuracy, per-class F1 with the number correct per seed (affected_individuals: x/9), confusion matrices, learning curves, error examples and confusion pairs (≥4 errors), common-vs-rare trade-off for fusion (`class_tradeoff.*`) and for every intervention (`class_tradeoff_all.*`), significance (primary/secondary), comparison with Ofli et al. |
 | `results/environment/partB/`, `checkpoints/partB/` | As for Part A. Part B reuses Part A's feature cache, so its scaling table notes that extraction is counted once, in Part A |
+| `results/summary/event_shift/final/` | Part C2: California and Mexico scores (mean ± std), confusion matrices, learning curves, `significance.md`, `decision_rule.md`, `near_duplicate_sensitivity.md`, `generalisation_gap.*` (Mexico seen in Part A vs unseen in C2), `training_composition.*` (event mix per epoch), `fusion_examples.*`, `comparisons/` |
+| `results/partC/`, `results/environment/partC/`, `checkpoints/partC/` | Split and near-duplicate reports; Part C energy (all runs in stage `part_c_extension`); selected checkpoints |
 | `results/environment/all_parts/` | Group total by part and workflow stage (guidance §4.2), group 10×/100× scaling with feature extraction counted once, and machine consistency **across** parts (only `git_commit` may differ between parts) |
 
 **Measured vs estimated.** GPU energy is measured (NVML counter). CPU energy is measured only if RAPL is readable,

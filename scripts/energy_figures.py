@@ -46,6 +46,7 @@ MODEL_COLORS = {
     "text_textcnn_weighted_loss": "#a8441a", "image_weighted_loss": "#0e7551",
     # Part C2: the intervention shares Part B's intervention colour, the resampling ablation the sampler's.
     "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
+    "image_event_balanced": "#0e7551",  # darker shade of image, as for Part B's image + weighted loss
 }
 SUFFIXES = (("_weighted_loss", " + weighted loss"), ("_weighted_sampler", " + weighted sampler"),
             ("_event_balanced", " + event-balanced sampling"), ("_uniform_resample", " + uniform resampling"))
