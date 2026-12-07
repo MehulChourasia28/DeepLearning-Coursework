@@ -127,3 +127,21 @@ class SignificanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScalingSearchTests(unittest.TestCase):
+    def test_search_repeats_final_training_filed_under_part_c(self):
+        """Part C2's final runs are in stage part_c_extension; the K-config search must still repeat them."""
+        from scripts import env_report
+        rows = []
+        for stage, run_type, activity in (("part_c_extension", "final", "training"),
+                                          ("part_c_extension", "final", "evaluation"),
+                                          ("part_c_extension", "debug", "training")):
+            rows.append(dict(experiment_id=f"X_{len(rows)}", workflow_stage=stage, run_type=run_type,
+                             activity=activity, energy_kwh=1e-4,
+                             energy_kwh_low=8e-5, energy_kwh_high=1.2e-4, runtime_seconds=4.0, setup_seconds=1.0,
+                             training_loop_seconds=3.0, emissions_kgco2e=1.2e-5))
+        method = {"carbon_intensity_gco2e_per_kwh": 122, "carbon_intensity_range_gco2e_per_kwh": [94, 238]}
+        sc = env_report.scaling(pd.DataFrame(rows), method, search_configs=5)[0].set_index("scenario")
+        self.assertGreater(sc.loc["Large scale + search", "energy_kwh"], sc.loc["Large scale", "energy_kwh"])
+        self.assertEqual(sc.loc["Large scale + search", "runs"], 3 + 4 * 1)  # only the final TRAINING run repeats

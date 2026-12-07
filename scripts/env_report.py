@@ -221,7 +221,10 @@ def scaling(part, method, search_configs=5):
                      "emissions_kgco2e": e * ci / 1000, "emissions_kgco2e_low": lo * ci_lo / 1000,
                      "emissions_kgco2e_high": hi * ci_hi / 1000, "assumptions": note})
     # Hyperparameter search sensitivity: E_search ~ N x H x S x K (guidance 6.4).
-    ft = d[d.workflow_stage == "final_training"]
+    # Final training runs by what they are, not by stage: Part C2's final runs are filed under part_c_extension
+    # (guidance Table 1), so selecting workflow_stage == "final_training" would leave them out of the search.
+    is_final = d.run_type == "final" if "run_type" in d else d.workflow_stage == "final_training"
+    ft = d[(d.activity == "training") & is_final]
     ft_fixed, ft_data = ft.energy_kwh_fixed.sum(), ft.energy_kwh_data.sum()
     ft_lo = ft.energy_kwh_low_fixed.sum() + 100 * ft.energy_kwh_low_data.sum()
     ft_hi = ft.energy_kwh_high_fixed.sum() + 100 * ft.energy_kwh_high_data.sum()
