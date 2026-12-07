@@ -1,0 +1,98 @@
+{
+  "experiment_id": "UCLGPU_A_fusion_bilstm_seed1_final_20261206T140422_be9b28b9",
+  "coursework_part": "A",
+  "task": "binary_informativeness",
+  "activity": "training",
+  "workflow_stage": "final_training",
+  "run_type": "final",
+  "model": "fusion_bilstm",
+  "seed": 1,
+  "training_examples": null,
+  "dataset_fraction": 1.0,
+  "batch_size": 64,
+  "max_epochs": 20,
+  "early_stopping_patience": 3,
+  "optimizer": "Adam",
+  "initial_lr": 0.001,
+  "scheduler": null,
+  "hyperparameters": {
+    "model_key": "fusion_bilstm",
+    "text_encoder": "bilstm",
+    "imbalance": "none",
+    "sampling": "shuffle",
+    "max_tokens": 64,
+    "min_freq": 2,
+    "emb_dim": 128,
+    "head_hidden": 256,
+    "dropout": 0.5,
+    "weight_decay": 0.0,
+    "loss": "cross_entropy",
+    "selection": "best validation macro-F1",
+    "member": "UCLGPU",
+    "code": "crisismmd package + scripts/train.py"
+  },
+  "country_iso_code": "GBR",
+  "tracking_mode": "machine",
+  "measurement_method_file": "templates/measurement_method.json",
+  "missing_measurements": "",
+  "measure_power_secs": 1,
+  "measurement_boundary": "Loading the prepared TSVs and cached image features, tokenisation and training-only vocabulary, model construction, training, per-epoch validation, best-epoch validation predictions and checkpoint saving; excludes feature extraction (own record), dataset download and test evaluation (separate evaluation record). CodeCarbon machine mode measures the whole computer, so the idle desktop, display output and any other open programs are included; see the idle-baseline run for this fixed background draw.",
+  "cache_used": true,
+  "cache_path": "data/crisismmd/features/resnet18_imagenet1k_v1.npz",
+  "checkpoint_used": false,
+  "checkpoint_input_path": null,
+  "evaluated_experiment_id": null,
+  "reuse_notes": "Frozen ResNet18 features reused from the cached .npz; no image decoding or ResNet18 inference.",
+  "rerun_of": null,
+  "rerun_reason": null,
+  "engineering_estimate_inputs": null,
+  "notes": "Part A final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit dfbcb42",
+  "measurement_method_id": "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10",
+  "carbon_intensity_gco2e_per_kwh": 122,
+  "carbon_intensity_source": "NESO Carbon Intensity API (api.carbonintensity.org.uk/intensity/stats), Great Britain national half-hourly actual intensity; mean of monthly averages Nov 2025 to Oct 2026 weighted by days = 121.7, rounded to 122 gCO2/kWh. National 12-month average, NOT time-specific or regional. NESO reports direct generation CO2, not life-cycle CO2e, and excludes transmission/distribution losses; this is covered by the upper bound.",
+  "carbon_intensity_type": "national_12_month_average",
+  "carbon_intensity_range_gco2e_per_kwh": [
+    94,
+    237.589
+  ],
+  "carbon_intensity_range_source": "Low: lowest NESO monthly national average in the same 12 months (Apr 2026, 94 g/kWh). High: CodeCarbon 3.3.2 bundled UK (GBR) annual intensity for 2023 (237.589 g/kWh, global_energy_mix.json), a higher mix-based estimate that brackets the CO2 vs CO2e and older-grid-mix methodology differences.",
+  "pue": 1.0,
+  "pue_source": "UCL GPU workstation; no facility energy metering is available to students, so PUE is fixed at 1.0 (desk-side workstation in a teaching/lab room). If the machine is housed in a cooled machine room, the facility overhead is covered only by the upper bound (unmeasured_overhead_factor) and must be stated as a limitation.",
+  "component_energy_factors": {
+    "gpu_measured": [
+      0.95,
+      1.05
+    ],
+    "cpu_measured": [
+      0.9,
+      1.1
+    ],
+    "cpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "gpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "ram_estimated": [
+      0.25,
+      1.0
+    ],
+    "unknown": [
+      0.5,
+      2.0
+    ],
+    "none": [
+      1.0,
+      1.0
+    ]
+  },
+  "unmeasured_overhead_factor": [
+    1.0,
+    1.25
+  ],
+  "uncertainty_basis": "Each component's energy is multiplied by a low/high factor chosen by how it was obtained. GPU (NVIDIA NVML board energy counter) +/-5%. CPU from the RAPL package energy counter +/-10% (AMD RAPL is the processor's own model, not a wall-socket meter). CPU estimated from load x TDP if RAPL is unreadable 0.5x to 2x. RAM is always a CodeCarbon heuristic (about 5 W per guessed DIMM), which over-estimates typical DDR4/DDR5 draw, so 0.25x to 1x. The total is then multiplied by 1.0 to 1.25 for unmetered motherboard, storage, fans and PSU conversion loss. Emissions bounds combine the energy bounds with the carbon-intensity range. These are stated engineering assumptions, not statistical confidence intervals. On this machine the RAPL counter is root-only and sudo is unavailable, so CPU energy is estimated by CodeCarbon as CPU load x 120 W (its listed TDP for the AMD Ryzen 9 7900X3D) and the 0.5x to 2x factor applies.",
+  "measurement_exclusions": "Monitor, network equipment, room lighting and cooling, embodied/manufacturing carbon, dataset download (scripts/prepare_crisismmd.py) and the SSH client laptop. The 1 Hz telemetry sampler (scripts/gpu_telemetry.py) runs during every measured run and is included in machine-mode totals. Wall-socket losses are not metered; they are covered only by the uncertainty upper bound. The CPU's integrated AMD Radeon graphics are unused and not measured separately; their power is part of the CPU package estimate. The machine's display server (Xorg, about 11 MiB of GPU memory) stays resident on the GPU; its draw is part of the idle baseline.",
+  "machine_description": "Single UCL GPU workstation booked for exclusive use: AMD Ryzen 9 7900X3D (12 cores / 24 threads), about 61 GiB usable RAM, NVIDIA GeForce RTX 4070 Ti SUPER 16 GB (power limit 285 W, driver 580.126.09, persistence mode on). Every ground-truth run for Parts A, B and C uses this machine and the environment in envs/requirements-ucl-gpu.lock.txt (environment hash ee906d5dce3f0701). Exact CPU, GPU UUID, driver and software versions are recorded per run."
+}

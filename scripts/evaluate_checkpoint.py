@@ -3,7 +3,7 @@
 
 The checkpoint holds the weights, the training vocabulary, the class order and the training config, so
 no retraining is needed. Example:
-  python scripts/evaluate_checkpoint.py checkpoints/part_a_informative_fusion_textcnn_SHC-A-026.pt --split test
+  python scripts/evaluate_checkpoint.py checkpoints/partA/informative_fusion_textcnn_<run ID>.pt --split test
 """
 import argparse
 import sys

@@ -46,7 +46,6 @@ from matplotlib.ticker import PercentFormatter  # noqa: E402
 
 from crisismmd import data, experiment, plotting, tracking  # noqa: E402
 from crisismmd.metrics import compute_metrics  # noqa: E402
-from crisismmd.text import fix_mojibake  # noqa: E402
 
 DONE = {"completed", "early-stopped"}
 ORDER = ["majority", "text", "image", "fusion"]
@@ -235,8 +234,8 @@ def write_markdown(rows, task, split, path):
         per_class.append("| " + row["model"] + " | " + " | ".join(
             f"{fmt(row[f'{split}_f1_{label}_mean'], row[f'{split}_f1_{label}_std'])} ({row[f'{split}_correct_{label}']})"
             for label in data.TASK_LABELS[task]) + " |")
-    notes = ["", f"Mean ± sample standard deviation (ddof=1) over seeds. Confusion matrices use the run with the "
-             f"median validation macro-F1 (`selected_run` in summary.csv)."]
+    notes = ["", "Mean ± sample standard deviation (ddof=1) over seeds. Confusion matrices use the run with the "
+             "median validation macro-F1 (`selected_run` in summary.csv)."]
     path.write_text("\n".join(lines + per_class + notes) + "\n")
 
 
@@ -245,7 +244,7 @@ def write_literature(rows, task, split, path):
         path.write_text("# Literature comparison\n\nOfli et al. (2020) report the official random splits only; there "
                         "is no published number for this event split, so no literature row is given.\n")
         return
-    lines = [f"# Comparison with Ofli et al. (2020) — accuracy only", "",
+    lines = ["# Comparison with Ofli et al. (2020) — accuracy only", "",
              "Published values use pretrained word vectors (text CNN) and VGG16 (image); they are literature",
              "values, not our runs. Our macro-F1 is reported separately in summary.md.", "",
              "| Source | Model | Accuracy |", "|---|---|---|"]

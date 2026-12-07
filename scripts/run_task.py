@@ -457,6 +457,8 @@ class Pipeline:
         self.run("group report over all parts (totals, scaling, cross-part machine consistency)",
                  self.py("env_report.py", "--part", "all", "--member", m), required=False)
         self.run("teammates' runs (separate development table)", self.py("import_teammate_runs.py"), required=False)
+        self.run("group boundary: UCL + superseded + teammates' runs (guidance 4.2 total)",
+                 self.py("group_boundary.py", "--member", m), required=False)
         self.copy_checkpoints()
 
     def copy_checkpoints(self):

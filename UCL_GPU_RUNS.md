@@ -6,7 +6,7 @@ way, training times, metrics and energy can be compared directly: the CPU, GPU, 
 versions and measurement method stay the same throughout. Each run records these facts, so this can be shown
 rather than just claimed.
 
-Only **Part A** is set up so far. Parts B and C will use the same environment, runner and member prefix.
+All three parts were run this way: Part A (6 Dec 2026), Part B (6 Dec) and Part C2 (7 Dec), all with member prefix `UCLGPU`, the same environment hash and the same measurement method. The README has the headline results, the repository layout and the conventions for merging into main.
 
 ## What this branch contains, and where it came from
 
@@ -18,6 +18,8 @@ Only **Part A** is set up so far. Parts B and C will use the same environment, r
 | `scripts/env_report.py` | ported from Aayan's `part_a/report.py` | 1×/10×/100× scaling (fixed vs data-dependent), hyperparameter-search sensitivity, "environmentally dominated" labels, marginal carbon cost, storage scaling |
 | `scripts/import_teammate_runs.py` | new | Teammates' earlier runs on other hardware → separate development table (they are never mixed into this machine's log) |
 | `scripts/run_task.py`, `scripts/gpu_telemetry.py`, `ucl/*.sh`, `envs/` | new | Resumable pipeline, pre-flight checks, 1 Hz GPU/CPU telemetry, tmux launcher, pinned environment |
+| `scripts/build_event_split.py`, `docs/part_c.md` | helitha's (C2 design and split) | Restored unchanged, then extended with near-duplicate tweet and image checks |
+| `scripts/significance.py`, `c2_analysis.py`, `compare_models.py`, `group_boundary.py` | new | Paired bootstrap + McNemar with Holm per family; C2 decision rule and near-duplicate sensitivity; real-example comparison figures; group footprint over every machine |
 
 Changes made to the code taken from other branches:
 - The run logger also records `hostname`, `gpu_uuid`, the GPU driver, power limit and max clock, CPU cores and
@@ -25,7 +27,7 @@ Changes made to the code taken from other branches:
   readable, the determinism flags and peak GPU memory. It also records **`setup_seconds`** (data, vocabulary and
   model construction) separately from **`training_loop_seconds`** (epochs including per-epoch validation).
   "Training time" in the results tables is `training_loop_seconds`.
-- `train.py` sets `cudnn.deterministic=True`, `cudnn.benchmark=False` and `torch.cuda.manual_seed_all`.
+- `train.py` sets `cudnn.deterministic=True`, `cudnn.benchmark=False` and seeds CUDA (`torch.cuda.manual_seed`; one GPU).
 - `extract_image_features.py` now loads ResNet18 *inside* the measured run (the boundary text already said it
   did), and files the 64-image debug extraction under `development`.
 - Training runs sample CPU/RAM power every 1 s, not 5 s (`templates/run_config.json`), matching the other
@@ -210,6 +212,9 @@ median-validation checkpoints are copied to `checkpoints/partA/` (about 20 MB) a
 | `results/environment/partB/`, `checkpoints/partB/` | As for Part A. Part B reuses Part A's feature cache, so its scaling table notes that extraction is counted once, in Part A |
 | `results/summary/event_shift/final/` | Part C2: California and Mexico scores (mean ± std), confusion matrices, learning curves, `significance.md`, `decision_rule.md`, `near_duplicate_sensitivity.md`, `generalisation_gap.*` (Mexico seen in Part A vs unseen in C2), `training_composition.*` (event mix per epoch), `fusion_examples.*`, `comparisons/` |
 | `results/partC/`, `results/environment/partC/`, `checkpoints/partC/` | Split and near-duplicate reports; Part C energy (all runs in stage `part_c_extension`); selected checkpoints |
+| `results/environment/group_boundary.md` / `.csv` | Guidance §1 and §4.2: the group footprint over every machine (UCL ground truth + superseded runs + teammates' runs on their own hardware), E_group by stage, the wasted-compute ratio and an "avoidable compute" ratio, and every exclusion (`scripts/group_boundary.py`) |
+| `logs/superseded/` | Guidance §9.1: runs replaced after a fix (the first Part A execution) are kept, not deleted, and counted in the group boundary |
+| `scripts/evaluate_checkpoint.py` | Brief: re-scores any selected checkpoint without retraining (reproducibility) |
 | `results/environment/all_parts/` | Group total by part and workflow stage (guidance §4.2), group 10×/100× scaling with feature extraction counted once, and machine consistency **across** parts (only `git_commit` may differ between parts) |
 
 **Measured vs estimated.** GPU energy is measured (NVML counter). CPU energy is measured only if RAPL is readable,

@@ -1,24 +1,163 @@
-# Deep Learning Coursework
+# CrisisMMD Deep Learning Coursework
 
-> **Branch `ucl-gpu-runs`: ground-truth results.** All reported runs use one UCL RTX 4070 Ti SUPER machine
-> and one pinned environment (`envs/`). Setup and run instructions: [UCL_GPU_RUNS.md](UCL_GPU_RUNS.md).
+Multimodal (tweet + image) classification on **CrisisMMD v2.0**: Part A (informative vs not), Part B (five
+humanitarian classes, with an imbalance intervention) and Part C2 (generalisation to an unseen disaster), with
+energy and emissions logged for every run.
 
-Download and prepare **CrisisMMD v2.0** for the compulsory tweet–image classification tasks. This repository contains the preparation script and instructions; each teammate downloads the data locally.
+> **Ground truth.** Every reported result comes from one machine (UCL workstation, NVIDIA RTX 4070 Ti SUPER)
+> and one pinned environment (`envs/`, hash `ee906d5dce3f0701`), run by `scripts/run_task.py`.
+> Step-by-step run instructions and a map from each brief/guidance requirement to its file:
+> [UCL_GPU_RUNS.md](UCL_GPU_RUNS.md).
 
-## Repository structure
+## Headline results (test macro-F1, mean ± std over seeds 0, 1, 2)
+
+| Part A: informative (1,534 test) | | Part B: humanitarian (955 test) | | Part C2: Mexico, unseen (1,114 test) | |
+|---|---|---|---|---|---|
+| Majority | 0.402 | Majority | 0.138 | Majority | 0.419 |
+| Text (TextCNN) | 0.798 ± 0.006 | Text (TextCNN) | 0.513 ± 0.016 | Text (TextCNN) | 0.656 ± 0.016 |
+| Text (BiLSTM) | 0.796 ± 0.006 | Image | 0.591 ± 0.006 | Image | 0.771 ± 0.003 |
+| Image | 0.791 ± 0.011 | Fusion (TextCNN) | 0.676 ± 0.033 | Fusion (TextCNN), baseline | 0.772 ± 0.006 |
+| Fusion (TextCNN) | 0.859 ± 0.013 | Fusion + class-weighted loss | 0.713 ± 0.022 | Fusion + event-balanced sampling | 0.755 ± 0.008 |
+| Fusion (BiLSTM) | 0.854 ± 0.014 | Fusion + weighted sampler | 0.699 ± 0.012 | Fusion + uniform resampling (ablation) | 0.751 ± 0.016 |
+
+Full tables (accuracy, precision/recall, per-class scores with the number correct, parameters, training time,
+energy) are in `results/summary/<task>/final/summary.md`; significance tests in `significance.md` beside it.
+Energy: `results/environment/` (per part, all parts, and the group boundary in `group_boundary.md`).
+
+## Repository layout
 
 ```text
-DeepLearning-Coursework/
-  data/                     Dataset and cached features (not in Git)
-  crisismmd-cpu.yml         Conda environment for CPU (any OS)
-  crisismmd-gpu.yml         Conda environment for NVIDIA GPU (Windows/Linux)
-  requirements.txt          Packages for the venv method (same versions)
-  scripts/                
-    prepare_crisismmd.py    Data download & preparation
-  
+crisismmd/                Library: data loading, tokeniser/vocabulary, models, training loop, metrics, plotting
+scripts/
+  prepare_crisismmd.py    Download + verify the official TSVs and images (data/, not in Git)
+  extract_image_features.py  Frozen ImageNet ResNet18 -> cached 512-d features (logged as artefact production)
+  build_event_split.py    Part C2 event split + overlap and near-duplicate checks
+  train.py                One training run (any task/model/seed); writes logs/runs/<experiment_id>/
+  evaluate_final.py       Median-validation selection, then the single test evaluation of every final run
+  evaluate_checkpoint.py  Re-score a saved checkpoint on any split (no retraining)
+  run_task.py             Whole pipeline for one part (pre-flight checks, telemetry, runs, reports)
+  run_logger.py           Experiment tracking: CodeCarbon energy, compulsory fields, machine fingerprint
+  idle_baseline.py, gpu_telemetry.py, energy_tensorboard.py   Idle power, 1 Hz GPU/CPU telemetry, TensorBoard energy
+  aggregate_runs.py       logs/run_log.csv and the stage/model summaries (guidance Tables 1-2)
+  summarise.py            Results tables, confusion matrices, learning curves, error/fusion examples
+  significance.py         Paired bootstrap + McNemar, Holm-corrected per family
+  c2_analysis.py          C2 pre-registered decision rule; Mexico re-scored without near-duplicates
+  compare_models.py       Side-by-side figures of real test examples for any two models, or one class
+  energy_figures.py, env_report.py   Energy figures, dominance, marginal cost, 10x/100x scaling, consistency
+  import_teammate_runs.py Teammates' runs from their branches (other hardware) -> results/environment/other_hardware/
+  group_boundary.py       Group footprint over every machine (guidance 4.2) -> results/environment/group_boundary.md
+  requirements-logging.txt  Minimal logging extras (tensorboard, codecarbon) for teammates' own environments
+templates/                Run, evaluation, feature-extraction and idle-baseline configs; measurement method
+tests/                    Unit tests (python -m unittest discover -s tests); no data or GPU needed
+ucl/                      Environment setup, tmux launcher and status script for the UCL machine
+envs/                     Pinned ground-truth environment (lock file + conda yml)
+crisismmd-cpu.yml, crisismmd-gpu.yml, requirements.txt   Group environments for own machines (same core versions)
+docs/                     Coursework brief, environmental guidance, Part C2 design (part_c.md)
+logs/                     Run records (see Conventions); logs/superseded/ keeps replaced runs for the footprint
+results/                  Generated tables and figures: summary/<task>/final/, environment/, selection/, partC/
+checkpoints/partA|partB|partC/   Selected (median-validation) checkpoint of every model
+data/                     Dataset, prepared splits and feature cache (not in Git)
 ```
 
-## Requirements
+## Conventions (read before merging into main)
+
+- **Run IDs** are `<MEMBER>_<PART>_<model>_seed<k>_<run_type>_<UTC timestamp>_<hash>`, e.g.
+  `UCLGPU_B_fusion_textcnn_weighted_loss_seed2_final_20261206T182404_1a2b3c4d`. `UCLGPU` marks the ground-truth
+  runs; teammates' branches use their own prefixes (`SHC`, `AYN`) or none. New runs should always set a prefix
+  (`--member` or `CRISISMMD_MEMBER`) so members' records never collide.
+- **One folder per run** in `logs/runs/<run ID>/`: `summary.json` (the complete record), `config.json`,
+  `energy.csv` and `energy_timeseries.csv`, plus `history.csv`, `epochs.csv`, `metrics.json`,
+  `predictions_valid.csv`, `train.log` for training runs and `predictions_test.csv` for test evaluations.
+  Run folders are **never edited or deleted**: a replaced run moves to `logs/superseded/<label>/` with a note
+  (the guidance penalises hiding runs).
+- **Generated, not hand-written**: `logs/run_log.csv`, `logs/*summary*`, everything in `results/` and
+  `checkpoints/`. Never hand-edit or hand-merge them; regenerate them from the run folders (commands below).
+- **Not in Git** (`.gitignore`): `data/`, per-run `best.pt` (selected ones are copied to `checkpoints/`),
+  `codecarbon.log` and CodeCarbon `emissions*.csv` (they contain local paths or coordinates).
+- **Merging into main**: use a merge commit, not a squash, so that the history keeps the pre-registered C2
+  design (`3051726`, committed before the C2 runs) and the superseded Part A execution (`4ab26a9`). If generated
+  files conflict, keep this branch's version and regenerate. Teammates' branches stay as development evidence:
+  `scripts/import_teammate_runs.py` reads them from `origin/<member>` into `results/environment/other_hardware/`.
+
+## Reproducing the results
+
+Setup (environment, dataset) is at the end of this file; the UCL machine's setup is in
+[UCL_GPU_RUNS.md](UCL_GPU_RUNS.md). Hardware of every reported run: AMD Ryzen 9 7900X3D, about 61 GiB RAM,
+NVIDIA RTX 4070 Ti SUPER 16 GB, driver 580.126.09, PyTorch 2.5.1 + CUDA 12.4 (recorded per run).
+
+```bash
+python scripts/prepare_crisismmd.py --workers 12            # dataset (once)
+
+# Whole parts, as run for the results (GPU, about 5 minutes each):
+python scripts/run_task.py --task informative               # Part A
+python scripts/run_task.py --task humanitarian              # Part B
+python scripts/run_task.py --task event_shift               # Part C2
+# Same pipeline on a CPU (1-2 minutes per training run; a pipeline test, not the ground truth):
+python scripts/run_task.py --task informative --device cpu --member MYNAME
+# Add --dry-run to any of these to see the plan without running anything.
+
+# Single runs:
+python scripts/train.py --task informative --model fusion --text-encoder textcnn --seed 0 --run-type final --member MYNAME
+python scripts/train.py --task humanitarian --model fusion --imbalance weighted_loss --seed 1 --run-type final --member MYNAME
+python scripts/build_event_split.py                                 # Part C2 split (run_task.py does this)
+python scripts/train.py --task event_shift --model fusion --sampling event_balanced --seed 2 --run-type final --member MYNAME
+python scripts/evaluate_final.py --task informative --member MYNAME   # selection, then test evaluation
+
+# Re-score a submitted checkpoint (no retraining):
+python scripts/evaluate_checkpoint.py checkpoints/partA/<file>.pt --split test
+
+# Regenerate every table and figure from the run folders (no training):
+python -m scripts.aggregate_runs
+python scripts/summarise.py --task informative --member UCLGPU        # also humanitarian, event_shift
+python scripts/significance.py --task informative --member UCLGPU     # also humanitarian, event_shift
+python scripts/c2_analysis.py --member UCLGPU
+python scripts/energy_figures.py --part A --member UCLGPU             # also B, C
+python scripts/env_report.py --part A --member UCLGPU                 # also B, C, all
+python scripts/import_teammate_runs.py
+python scripts/group_boundary.py
+```
+
+### Configuration
+
+| Setting | Value |
+|---|---|
+| Image encoder | torchvision ResNet18, ImageNet `IMAGENET1K_V1` weights, frozen in eval mode, its own preprocessing; 512-d features cached once |
+| Text | 128-d embeddings; TextCNN (filters 3/4/5 × 100 → 300-d) or one-layer BiLSTM (150 per direction → 300-d); vocabulary from the training split only (min count 2); 64-token limit |
+| Fusion | Concatenate text and image features → MLP (dropout 0.5, 256 hidden, ReLU, dropout 0.5) |
+| Training | Adam, learning rate 1e-3, batch size 64, at most 20 epochs, early stopping on validation macro-F1 with patience 3 |
+| Part B intervention | Class-weighted cross-entropy, w_c = N / (C · n_c) from training labels; extras: weighted sampler, weighted loss on text and image |
+| Part C2 change / ablation | Event-balanced sampling (20% per source event) / uniform resampling (same sampler, natural event shares) |
+| Seeds | 0, 1, 2 for every learned model; mean ± sample std reported |
+| Selection | Checkpoint per run by validation macro-F1; per model, the run with the median validation macro-F1 is chosen (recorded before any test evaluation) for confusion matrices and checkpoints |
+| Determinism | `torch.manual_seed`, cuDNN deterministic, benchmark off: re-running Part A reproduced every score exactly |
+
+### Selected checkpoints
+
+`checkpoints/partA/` (6 models), `checkpoints/partB/` (10) and `checkpoints/partC/` (9) hold the
+median-validation checkpoint of every model, named `<task>_<model>_<run ID>.pt`. Each contains the weights, the
+training vocabulary, the class order and the training config, so `scripts/evaluate_checkpoint.py` rebuilds the
+model and reproduces the logged test scores.
+
+## Citations and licences
+
+- **CrisisMMD v2.0** dataset: Alam, Ofli and Imran (2018), *CrisisMMD: Multimodal Twitter Datasets from
+  Natural Disasters*, ICWSM. Licence CC BY-NC-SA 4.0 (Hugging Face `QCRI/CrisisMMD`). Not redistributed here;
+  `scripts/prepare_crisismmd.py` downloads it at pinned revisions.
+- **Official task splits and baselines**: Ofli, Alam and Imran (2020), *Analysis of Social Media Data using
+  Multimodal Deep Learning for Disaster Response*, ISCRAM. Agreed-label TSVs from
+  `github.com/firojalam/multimodal_social_media` (Python 2.7 author code, used as a reference only; no licence
+  stated in that repository).
+- **ResNet18 weights and preprocessing**: torchvision (BSD-3-Clause), He et al. (2016), *Deep Residual Learning
+  for Image Recognition*, CVPR.
+- **Energy tracking**: CodeCarbon 3.3.2 (MIT licence). Carbon intensity: NESO Carbon Intensity API
+  (`api.carbonintensity.org.uk`), see `templates/measurement_method.json`.
+- **Related work named in the brief**: Abavisani et al. (2020), CVPR; Teng and Ohman (2025), NLP4DH.
+- **Code**: written by the group (Part C2 design and event split by Helitha, `docs/part_c.md`), with AI
+  assistance declared according to the module's AI-use policy.
+
+## Setup on any machine
+
+### Requirements
 
 - Windows 10/11, macOS or Linux
 - [Git](https://git-scm.com/downloads)
@@ -26,27 +165,27 @@ DeepLearning-Coursework/
 - 8 GB RAM and about 10 GB free disk space (about 2 GB of it for the dataset)
 - A GPU is **optional**: everything is designed to run on a CPU. The GPU environment needs an NVIDIA GPU whose driver supports CUDA 12.4 or newer.
 
-## Environment setup
+### Environment setup
 
 There are two ways to set up the environment. Both install Python 3.12 and the same pinned package versions, so **pick one**:
 
 - **Method A: conda (recommended).** Conda installs Python 3.12 for you, so it works even if you have a different Python version installed.
 - **Method B: venv.** Use this if you already have Python 3.12 installed and don't want conda.
 
-### 1. Clone the repository
+#### 1. Clone the repository
 
 ```bash
 git clone https://github.com/MehulChourasia28/DeepLearning-Coursework.git
 cd DeepLearning-Coursework
 ```
 
-### 2. Choose CPU or GPU
+#### 2. Choose CPU or GPU
 
 Use **CPU** if you have no NVIDIA GPU, are on a Mac, or are unsure. The coursework is designed to run on a CPU, so a GPU is only a speed-up.
 
 To check for an NVIDIA GPU, run `nvidia-smi`. An error means use **CPU**. A table means you have one: if **CUDA Version** (top right) is **12.4 or higher**, you can use **GPU**; otherwise update your NVIDIA driver or use CPU.
 
-### 3A. Method A: conda
+#### 3A. Method A: conda
 
 > **Windows:** type these commands into **Anaconda Prompt (miniconda3)** (press the Windows key and search for it). **macOS / Linux:** use a normal terminal.
 
@@ -69,7 +208,7 @@ conda activate crisismmd-gpu
 
 Your command line should now start with `(crisismmd-cpu)` or `(crisismmd-gpu)`. **Run the `conda activate` line every time you open a new terminal.**
 
-### 3B. Method B: venv
+#### 3B. Method B: venv
 
 > **Windows:** use **Command Prompt**. **macOS / Linux:** use a normal terminal.
 
@@ -124,7 +263,7 @@ pip install torch==2.5.1+cu124 torchvision==0.20.1+cu124 --index-url https://dow
 pip install -r requirements.txt
 ```
 
-### 4. Check the installation
+#### 4. Check the installation
 
 With your environment activated (either method), run:
 
@@ -135,7 +274,7 @@ python -c "import torch, torchvision, codecarbon; print(torch.__version__, torch
 
 Expected: `Python 3.12.x`, then `2.5.1+cpu False` for CPU (macOS shows `2.5.1 False`; Linux may show `2.5.1+cu124 False`) or `2.5.1+cu124 True` for GPU. If GPU prints `False`, your NVIDIA driver is probably too old.
 
-### Updating the environment
+#### Updating the environment
 
 When someone adds or changes a package, they must update **all three** files: `crisismmd-cpu.yml`, `crisismmd-gpu.yml` and `requirements.txt`. Everyone else then pulls the changes and runs the line for their setup:
 
@@ -145,7 +284,7 @@ When someone adds or changes a package, they must update **all three** files: `c
 | Conda, GPU | `conda env update -n crisismmd-gpu -f crisismmd-gpu.yml --prune` |
 | venv (CPU or GPU, environment activated) | `pip install -r requirements.txt` |
 
-## Get the dataset
+### Get the dataset
 
 With your environment activated (conda or venv; both include everything the preparation script needs), run:
 
@@ -155,7 +294,7 @@ python scripts/prepare_crisismmd.py --workers 12
 
 The script downloads the official agreed-label TSVs and their **12,708 unique images**, prepares the targets, and checks sample counts and image decoding. It pins the author repository and image mirror revisions. Re-run the same command to resume an interrupted download; it waits automatically if the mirror rate-limits requests. No GPU or PyTorch is needed for preparation.
 
-## Dataset folders
+### Dataset folders
 
 ```text
 data/crisismmd/
@@ -164,6 +303,8 @@ data/crisismmd/
   prepared/
     informative/         Part A: train.tsv, valid.tsv, test.tsv
     humanitarian/        Part B: train.tsv, valid.tsv, test.tsv
+    event_shift/         Part C2: built by scripts/build_event_split.py (the pipeline runs it)
+  features/              Cached frozen-ResNet18 features (scripts/extract_image_features.py)
 ```
 
 | Task | Train | Validation | Test |

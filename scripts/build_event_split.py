@@ -234,7 +234,7 @@ def main():
           f"{'' if features is not None else '; image check skipped'}):")
     for pair, kinds in near.items():
         print(f"  {pair:14s} " + "  ".join(f"{k} {v['rows_at_or_above'][str(v['threshold'])]}" for k, v in kinds.items()))
-    print(f"  rows flagged (exact or near copy in an earlier split): "
+    print("  rows flagged (exact or near copy in an earlier split): "
           + ", ".join(f"{s} {len(r)}" for s, r in flagged.items()))
     if dropped:
         print(f"dropped rows: {dropped}")
