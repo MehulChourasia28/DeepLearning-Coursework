@@ -1,0 +1,12 @@
+UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe: task=event_shift model=fusion_bilstm seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,452,034
+  epoch  1  train_loss 0.4182  val_loss 0.4906  val_macro_f1 0.7106  *
+  epoch  2  train_loss 0.2979  val_loss 0.5289  val_macro_f1 0.7040
+  epoch  3  train_loss 0.2229  val_loss 0.5710  val_macro_f1 0.6850
+  epoch  4  train_loss 0.1608  val_loss 0.4840  val_macro_f1 0.7380  *
+  epoch  5  train_loss 0.1174  val_loss 0.5964  val_macro_f1 0.7106
+  epoch  6  train_loss 0.0774  val_loss 0.7469  val_macro_f1 0.7094
+  epoch  7  train_loss 0.0552  val_loss 1.1596  val_macro_f1 0.6906
+selected epoch 4 (early_stopped)
+val macro-F1 0.7380  val acc 0.7941

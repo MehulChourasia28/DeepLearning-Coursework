@@ -1,0 +1,56 @@
+{
+  "majority": {
+    "experiment_id": "UCLGPU_C_majority_final_20261207T022639_526ea67d",
+    "seed": null,
+    "val_macro_f1": 0.43552196504487484,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_textcnn": {
+    "experiment_id": "UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f",
+    "seed": 0,
+    "val_macro_f1": 0.6183873544532708,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_bilstm": {
+    "experiment_id": "UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff",
+    "seed": 0,
+    "val_macro_f1": 0.6092891070183886,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "image": {
+    "experiment_id": "UCLGPU_C_image_seed2_final_20261207T022812_3429170e",
+    "seed": 2,
+    "val_macro_f1": 0.7452011797494386,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "image_event_balanced": {
+    "experiment_id": "UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa",
+    "seed": 1,
+    "val_macro_f1": 0.7504586260733802,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn": {
+    "experiment_id": "UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7",
+    "seed": 2,
+    "val_macro_f1": 0.7301365414476828,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn_event_balanced": {
+    "experiment_id": "UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f",
+    "seed": 2,
+    "val_macro_f1": 0.7342566827844175,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn_uniform_resample": {
+    "experiment_id": "UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f",
+    "seed": 1,
+    "val_macro_f1": 0.7308294665878743,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_bilstm": {
+    "experiment_id": "UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe",
+    "seed": 1,
+    "val_macro_f1": 0.7380450822301589,
+    "rule": "median validation macro-F1 over seeds"
+  }
+}

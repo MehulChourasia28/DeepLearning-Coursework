@@ -1,0 +1,1094 @@
+
+[02:24:18] Part C (event_shift) pipeline, member prefix UCLGPU, stamp 20261207T022418Z
+
+[02:24:18] Pre-flight checks
+  GPU: NVIDIA GeForce RTX 4070 Ti SUPER (torch 2.5.1+cu124, CUDA 12.4)
+  note: graphics-only GPU processes [54776] (e.g. the Xorg display server) stay resident; their draw is part of the idle baseline, so they don't block the run
+  environment hash: ee906d5dce3f0701 (same hash = same software environment for every part)
+  WARNING: CPU RAPL energy counter not readable: CodeCarbon will ESTIMATE CPU energy (recorded per run). If you have sudo: `sudo chmod a+r /sys/class/powercap/intel-rapl:*/energy_uj /sys/class/powercap/intel-rapl:*/*/energy_uj` before starting, and keep it the same for every part.
+  pre-flight OK
+  machine snapshot -> logs/machine/20261207T022418Z_partC_start.txt
+  telemetry (1 Hz) -> logs/telemetry/gpu_20261207T022418Z_partC.csv
+
+[02:24:19] Idle baseline: 120 s. Don't run anything else on the machine now.
+
+[02:24:29] idle baseline
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/idle_baseline.py --seconds 120 --part C --task binary_informativeness_event_shift --member UCLGPU
+Measuring idle draw for 120 s: please don't use the computer...
+[codecarbon WARNING @ 02:24:30] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:24:30] offline tracker init
+[codecarbon WARNING @ 02:24:30] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:24:30] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:24:30] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_idle_baseline_20261207T022430_b7222000/energy.csv
+UCLGPU_C_idle_baseline_20261207T022430_b7222000: completed (run_type=debug, stage=development)
+  logs: logs/runs/UCLGPU_C_idle_baseline_20261207T022430_b7222000
+  runtime 120.4 s (tracker 120.0 s)
+  energy 0.001484 kWh, range 0.000764 to 0.002381
+  emissions 0.000181 kgCO2e, range 0.000072 to 0.000566 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 12.5 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+
+[02:26:30] Feature cache: reusing resnet18_imagenet1k_v1.npz made on this machine by UCLGPU_F_resnet18_features_20261206T153816_b518014f (no recomputation)
+
+[02:26:30] event split: Harvey/Irma/Maria/Iraq-Iran/Sri Lanka -> California (valid) -> Mexico (test); overlap and near-duplicate checks
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/build_event_split.py
+split    rows  brief   events
+train  10,399   ok    hurricane_harvey 3,157, hurricane_maria 3,101, hurricane_irma 2,782, srilanka_floods 859, iraq_iran_earthquake 500
+valid   1,195   ok    california_wildfires 1,195
+test    1,114   ok    mexico_earthquake 1,114
+
+event                  split  rows   share  informative
+srilanka_floods        train   859    8.3%  26.5%
+iraq_iran_earthquake   train   500    4.8%  79.6%
+hurricane_harvey       train 3,157   30.4%  71.5%
+hurricane_maria        train 3,101   29.8%  58.3%
+hurricane_irma         train 2,782   26.8%  72.4%
+california_wildfires   valid 1,195  100.0%  77.1%
+mexico_earthquake      test  1,114  100.0%  72.1%
+
+overlap between new splits (count of shared values):
+  train_vs_valid tweet_id 0  image_id 0  image 0  image_sha256 1  text_norm 0
+  train_vs_test  tweet_id 0  image_id 0  image 0  image_sha256 1  text_norm 0
+  valid_vs_test  tweet_id 0  image_id 0  image 0  image_sha256 0  text_norm 0
+
+near duplicates (text Jaccard >= 0.8, image cosine >= 0.95):
+  train_vs_valid text_jaccard 1  image_cosine 24
+  train_vs_test  text_jaccard 1  image_cosine 37
+  valid_vs_test  text_jaccard 1  image_cosine 23
+  rows flagged (exact or near copy in an earlier split): valid 25, test 38
+
+wrote /scratch0/yjoshi/DeepLearning-Coursework/data/crisismmd/prepared/event_shift/{train,valid,test}.tsv, split_report.json and near_duplicates.json; copies in /scratch0/yjoshi/DeepLearning-Coursework/results/partC/
+
+[02:26:32] GPU smoke tests (debug: 10% of training data, 2 epochs)
+
+[02:26:32] train fusion_textcnn_event_balanced smoke test seed 0 (debug)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling event_balanced --seed 0 --run-type debug --device cuda --member UCLGPU --purpose Part C debug; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726 --fraction 0.1 --max-epochs 2
+[codecarbon WARNING @ 02:26:33] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:33] offline tracker init
+[codecarbon WARNING @ 02:26:33] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:33] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:34] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed0_debug_20261207T022633_43435c8f/energy.csv
+UCLGPU_C_fusion_textcnn_event_balanced_seed0_debug_20261207T022633_43435c8f: task=event_shift model=fusion_textcnn_event_balanced seed=0 run_type=debug device=cuda
+train rows 1,040, excluded (missing image) 0, vocab 1317
+trainable parameters: 531,118
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.5964  val_loss 0.5315  val_macro_f1 0.7061  *
+  epoch  2  train_loss 0.3983  val_loss 0.4715  val_macro_f1 0.7171  *
+selected epoch 2 (max_epochs)
+val macro-F1 0.7171  val acc 0.7808
+UCLGPU_C_fusion_textcnn_event_balanced_seed0_debug_20261207T022633_43435c8f: completed (run_type=debug, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed0_debug_20261207T022633_43435c8f
+  runtime 1.1 s (tracker 0.9 s)
+  energy 0.000019 kWh, range 0.000013 to 0.000028
+  emissions 0.000002 kgCO2e, range 0.000001 to 0.000007 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 22.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+
+[02:26:35] train fusion_textcnn_uniform_resample smoke test seed 0 (debug)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling uniform_resample --seed 0 --run-type debug --device cuda --member UCLGPU --purpose Part C debug; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726 --fraction 0.1 --max-epochs 2
+[codecarbon WARNING @ 02:26:36] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:36] offline tracker init
+[codecarbon WARNING @ 02:26:36] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:36] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:36] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed0_debug_20261207T022636_c9509cb0/energy.csv
+UCLGPU_C_fusion_textcnn_uniform_resample_seed0_debug_20261207T022636_c9509cb0: task=event_shift model=fusion_textcnn_uniform_resample seed=0 run_type=debug device=cuda
+train rows 1,040, excluded (missing image) 0, vocab 1317
+trainable parameters: 531,118
+sampling uniform_resample: expected event share per epoch hurricane_harvey 33.9%, hurricane_irma 25.7%, hurricane_maria 28.3%, iraq_iran_earthquake 3.9%, srilanka_floods 8.2%
+  epoch  1  train_loss 0.6707  val_loss 0.5156  val_macro_f1 0.7506  *
+  epoch  2  train_loss 0.5074  val_loss 0.4296  val_macro_f1 0.7340
+selected epoch 1 (max_epochs)
+val macro-F1 0.7506  val acc 0.8318
+UCLGPU_C_fusion_textcnn_uniform_resample_seed0_debug_20261207T022636_c9509cb0: completed (run_type=debug, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed0_debug_20261207T022636_c9509cb0
+  runtime 1.1 s (tracker 0.9 s)
+  energy 0.000019 kWh, range 0.000013 to 0.000028
+  emissions 0.000002 kgCO2e, range 0.000001 to 0.000007 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 22.5 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+
+[02:26:38] Final training
+
+[02:26:38] train majority (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model majority --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:26:39] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:39] offline tracker init
+[codecarbon WARNING @ 02:26:39] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:39] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:39] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_majority_final_20261207T022639_526ea67d/energy.csv
+UCLGPU_C_majority_final_20261207T022639_526ea67d: task=event_shift model=majority seed=- run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+majority class: informative
+val macro-F1 0.4355  val acc 0.7715
+UCLGPU_C_majority_final_20261207T022639_526ea67d: completed (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_majority_final_20261207T022639_526ea67d
+  runtime 0.3 s (tracker 0.1 s)
+  energy 0.000002 kWh, range 0.000001 to 0.000002
+  emissions 0.000000 kgCO2e, range 0.000000 to 0.000001 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 28.9 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:26:39] train text_textcnn seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder textcnn --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:26:40] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:40] offline tracker init
+[codecarbon WARNING @ 02:26:40] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:40] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:41] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f/energy.csv
+UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f: task=event_shift model=text_textcnn seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,138,862
+  epoch  1  train_loss 0.5600  val_loss 0.6400  val_macro_f1 0.5839  *
+  epoch  2  train_loss 0.4268  val_loss 0.6361  val_macro_f1 0.6047  *
+  epoch  3  train_loss 0.3364  val_loss 0.6403  val_macro_f1 0.6074  *
+  epoch  4  train_loss 0.2607  val_loss 0.6420  val_macro_f1 0.6184  *
+  epoch  5  train_loss 0.2018  val_loss 0.6918  val_macro_f1 0.6061
+  epoch  6  train_loss 0.1622  val_loss 0.8162  val_macro_f1 0.6002
+  epoch  7  train_loss 0.1248  val_loss 0.8377  val_macro_f1 0.6108
+selected epoch 4 (early_stopped)
+val macro-F1 0.6184  val acc 0.7046
+UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f
+  runtime 4.2 s (tracker 4.0 s)
+  energy 0.000105 kWh, range 0.000078 to 0.000152
+  emissions 0.000013 kgCO2e, range 0.000007 to 0.000036 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 50.8 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:26:45] train image seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:26:46] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:46] offline tracker init
+[codecarbon WARNING @ 02:26:46] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:46] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:46] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed0_final_20261207T022646_a0d9a4a3/energy.csv
+UCLGPU_C_image_seed0_final_20261207T022646_a0d9a4a3: task=event_shift model=image seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+  epoch  1  train_loss 0.5065  val_loss 0.4098  val_macro_f1 0.7499  *
+  epoch  2  train_loss 0.4643  val_loss 0.4111  val_macro_f1 0.7348
+  epoch  3  train_loss 0.4530  val_loss 0.4065  val_macro_f1 0.7426
+  epoch  4  train_loss 0.4484  val_loss 0.4702  val_macro_f1 0.7388
+selected epoch 1 (early_stopped)
+val macro-F1 0.7499  val acc 0.8234
+UCLGPU_C_image_seed0_final_20261207T022646_a0d9a4a3: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_seed0_final_20261207T022646_a0d9a4a3
+  runtime 1.8 s (tracker 1.5 s)
+  energy 0.000031 kWh, range 0.000022 to 0.000047
+  emissions 0.000004 kgCO2e, range 0.000002 to 0.000011 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 29.0 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:26:48] train fusion_textcnn seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:26:50] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:50] offline tracker init
+[codecarbon WARNING @ 02:26:50] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:50] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed0_final_20261207T022650_d340309f/energy.csv
+UCLGPU_C_fusion_textcnn_seed0_final_20261207T022650_d340309f: task=event_shift model=fusion_textcnn seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+  epoch  1  train_loss 0.4459  val_loss 0.4977  val_macro_f1 0.7096  *
+  epoch  2  train_loss 0.3222  val_loss 0.4509  val_macro_f1 0.7274  *
+  epoch  3  train_loss 0.2622  val_loss 0.5063  val_macro_f1 0.7032
+  epoch  4  train_loss 0.2186  val_loss 0.4560  val_macro_f1 0.7271
+  epoch  5  train_loss 0.1598  val_loss 0.5035  val_macro_f1 0.7157
+selected epoch 2 (early_stopped)
+val macro-F1 0.7274  val acc 0.7916
+UCLGPU_C_fusion_textcnn_seed0_final_20261207T022650_d340309f: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_seed0_final_20261207T022650_d340309f
+  runtime 3.4 s (tracker 3.1 s)
+  energy 0.000081 kWh, range 0.000060 to 0.000117
+  emissions 0.000010 kgCO2e, range 0.000006 to 0.000028 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 48.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:26:53] train fusion_textcnn_event_balanced seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling event_balanced --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:26:55] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:26:55] offline tracker init
+[codecarbon WARNING @ 02:26:55] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:26:55] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:26:55] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf/energy.csv
+UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf: task=event_shift model=fusion_textcnn_event_balanced seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.4009  val_loss 0.5320  val_macro_f1 0.6874  *
+  epoch  2  train_loss 0.2536  val_loss 0.4992  val_macro_f1 0.7106  *
+  epoch  3  train_loss 0.2013  val_loss 0.4990  val_macro_f1 0.7047
+  epoch  4  train_loss 0.1604  val_loss 0.4936  val_macro_f1 0.7289  *
+  epoch  5  train_loss 0.1372  val_loss 0.4879  val_macro_f1 0.7251
+  epoch  6  train_loss 0.1232  val_loss 0.5681  val_macro_f1 0.7085
+  epoch  7  train_loss 0.0983  val_loss 0.6285  val_macro_f1 0.7207
+selected epoch 4 (early_stopped)
+val macro-F1 0.7289  val acc 0.7950
+UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf
+  runtime 4.4 s (tracker 4.2 s)
+  energy 0.000107 kWh, range 0.000080 to 0.000156
+  emissions 0.000013 kgCO2e, range 0.000007 to 0.000037 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 53.0 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:26:59] train fusion_textcnn_uniform_resample seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling uniform_resample --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:01] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:01] offline tracker init
+[codecarbon WARNING @ 02:27:01] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:01] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:01] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76/energy.csv
+UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76: task=event_shift model=fusion_textcnn_uniform_resample seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling uniform_resample: expected event share per epoch hurricane_harvey 30.4%, hurricane_irma 26.8%, hurricane_maria 29.8%, iraq_iran_earthquake 4.8%, srilanka_floods 8.3%
+  epoch  1  train_loss 0.4350  val_loss 0.4743  val_macro_f1 0.7134  *
+  epoch  2  train_loss 0.3033  val_loss 0.4526  val_macro_f1 0.7263  *
+  epoch  3  train_loss 0.2383  val_loss 0.4789  val_macro_f1 0.7232
+  epoch  4  train_loss 0.1958  val_loss 0.4897  val_macro_f1 0.7190
+  epoch  5  train_loss 0.1477  val_loss 0.5180  val_macro_f1 0.7119
+selected epoch 2 (early_stopped)
+val macro-F1 0.7263  val acc 0.8000
+UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76
+  runtime 3.4 s (tracker 3.1 s)
+  energy 0.000083 kWh, range 0.000062 to 0.000120
+  emissions 0.000010 kgCO2e, range 0.000006 to 0.000028 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 48.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:04] train image_event_balanced seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --sampling event_balanced --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:06] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:06] offline tracker init
+[codecarbon WARNING @ 02:27:06] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:06] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:06] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126/energy.csv
+UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126: task=event_shift model=image_event_balanced seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.4974  val_loss 0.4367  val_macro_f1 0.7399  *
+  epoch  2  train_loss 0.4535  val_loss 0.4127  val_macro_f1 0.7560  *
+  epoch  3  train_loss 0.4457  val_loss 0.4656  val_macro_f1 0.7164
+  epoch  4  train_loss 0.4331  val_loss 0.4445  val_macro_f1 0.7396
+  epoch  5  train_loss 0.4264  val_loss 0.4452  val_macro_f1 0.7194
+selected epoch 2 (early_stopped)
+val macro-F1 0.7560  val acc 0.8343
+UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126
+  runtime 2.0 s (tracker 1.8 s)
+  energy 0.000037 kWh, range 0.000026 to 0.000056
+  emissions 0.000005 kgCO2e, range 0.000002 to 0.000013 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 29.0 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:08] train text_bilstm seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder bilstm --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:09] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:09] offline tracker init
+[codecarbon WARNING @ 02:27:09] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:09] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:09] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff/energy.csv
+UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff: task=event_shift model=text_bilstm seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,320,962
+  epoch  1  train_loss 0.5038  val_loss 0.6118  val_macro_f1 0.6093  *
+  epoch  2  train_loss 0.3470  val_loss 0.6647  val_macro_f1 0.6027
+  epoch  3  train_loss 0.2607  val_loss 0.7018  val_macro_f1 0.5940
+  epoch  4  train_loss 0.1828  val_loss 1.0106  val_macro_f1 0.5866
+selected epoch 1 (early_stopped)
+val macro-F1 0.6093  val acc 0.6954
+UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff
+  runtime 3.8 s (tracker 3.5 s)
+  energy 0.000091 kWh, range 0.000068 to 0.000132
+  emissions 0.000011 kgCO2e, range 0.000006 to 0.000031 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 50.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:13] train fusion_bilstm seed 0 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder bilstm --seed 0 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:14] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:14] offline tracker init
+[codecarbon WARNING @ 02:27:14] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:14] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:15] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed0_final_20261207T022714_126ed472/energy.csv
+UCLGPU_C_fusion_bilstm_seed0_final_20261207T022714_126ed472: task=event_shift model=fusion_bilstm seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,452,034
+  epoch  1  train_loss 0.4146  val_loss 0.4501  val_macro_f1 0.7427  *
+  epoch  2  train_loss 0.2849  val_loss 0.4914  val_macro_f1 0.7106
+  epoch  3  train_loss 0.2256  val_loss 0.5822  val_macro_f1 0.6906
+  epoch  4  train_loss 0.1646  val_loss 0.5251  val_macro_f1 0.7222
+selected epoch 1 (early_stopped)
+val macro-F1 0.7427  val acc 0.8000
+UCLGPU_C_fusion_bilstm_seed0_final_20261207T022714_126ed472: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_bilstm_seed0_final_20261207T022714_126ed472
+  runtime 3.9 s (tracker 3.7 s)
+  energy 0.000097 kWh, range 0.000072 to 0.000140
+  emissions 0.000012 kgCO2e, range 0.000007 to 0.000033 (central 122 gCO2/kWh)
+  average power: CPU 12.8 W, GPU 50.5 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:19] train text_textcnn seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder textcnn --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:20] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:20] offline tracker init
+[codecarbon WARNING @ 02:27:20] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:20] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:20] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed1_final_20261207T022720_36a4bbeb/energy.csv
+UCLGPU_C_text_textcnn_seed1_final_20261207T022720_36a4bbeb: task=event_shift model=text_textcnn seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,138,862
+  epoch  1  train_loss 0.5647  val_loss 0.5834  val_macro_f1 0.6036  *
+  epoch  2  train_loss 0.4322  val_loss 0.6573  val_macro_f1 0.5762
+  epoch  3  train_loss 0.3422  val_loss 0.6913  val_macro_f1 0.5661
+  epoch  4  train_loss 0.2801  val_loss 0.6789  val_macro_f1 0.6075  *
+  epoch  5  train_loss 0.2138  val_loss 0.8698  val_macro_f1 0.5800
+  epoch  6  train_loss 0.1725  val_loss 0.8646  val_macro_f1 0.6137  *
+  epoch  7  train_loss 0.1429  val_loss 1.1891  val_macro_f1 0.5645
+  epoch  8  train_loss 0.1035  val_loss 1.1886  val_macro_f1 0.5944
+  epoch  9  train_loss 0.0948  val_loss 1.2118  val_macro_f1 0.6050
+selected epoch 6 (early_stopped)
+val macro-F1 0.6137  val acc 0.6603
+UCLGPU_C_text_textcnn_seed1_final_20261207T022720_36a4bbeb: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_textcnn_seed1_final_20261207T022720_36a4bbeb
+  runtime 5.4 s (tracker 5.1 s)
+  energy 0.000135 kWh, range 0.000101 to 0.000196
+  emissions 0.000016 kgCO2e, range 0.000009 to 0.000047 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 53.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:26] train image seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:27] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:27] offline tracker init
+[codecarbon WARNING @ 02:27:27] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:27] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:27] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed1_final_20261207T022727_ce9e9448/energy.csv
+UCLGPU_C_image_seed1_final_20261207T022727_ce9e9448: task=event_shift model=image seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+  epoch  1  train_loss 0.5120  val_loss 0.4064  val_macro_f1 0.7443  *
+  epoch  2  train_loss 0.4693  val_loss 0.4452  val_macro_f1 0.7346
+  epoch  3  train_loss 0.4551  val_loss 0.4522  val_macro_f1 0.7262
+  epoch  4  train_loss 0.4431  val_loss 0.4338  val_macro_f1 0.7406
+selected epoch 1 (early_stopped)
+val macro-F1 0.7443  val acc 0.8293
+UCLGPU_C_image_seed1_final_20261207T022727_ce9e9448: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_seed1_final_20261207T022727_ce9e9448
+  runtime 1.8 s (tracker 1.5 s)
+  energy 0.000032 kWh, range 0.000022 to 0.000047
+  emissions 0.000004 kgCO2e, range 0.000002 to 0.000011 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 29.8 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:29] train fusion_textcnn seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:30] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:30] offline tracker init
+[codecarbon WARNING @ 02:27:30] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:30] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:30] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed1_final_20261207T022730_c48405ae/energy.csv
+UCLGPU_C_fusion_textcnn_seed1_final_20261207T022730_c48405ae: task=event_shift model=fusion_textcnn seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+  epoch  1  train_loss 0.4443  val_loss 0.5020  val_macro_f1 0.7015  *
+  epoch  2  train_loss 0.3411  val_loss 0.4840  val_macro_f1 0.7055  *
+  epoch  3  train_loss 0.2625  val_loss 0.5062  val_macro_f1 0.7069  *
+  epoch  4  train_loss 0.2134  val_loss 0.4252  val_macro_f1 0.7618  *
+  epoch  5  train_loss 0.1731  val_loss 0.4789  val_macro_f1 0.7285
+  epoch  6  train_loss 0.1385  val_loss 0.5503  val_macro_f1 0.7343
+  epoch  7  train_loss 0.1116  val_loss 0.6992  val_macro_f1 0.6816
+selected epoch 4 (early_stopped)
+val macro-F1 0.7618  val acc 0.8251
+UCLGPU_C_fusion_textcnn_seed1_final_20261207T022730_c48405ae: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_seed1_final_20261207T022730_c48405ae
+  runtime 4.4 s (tracker 4.1 s)
+  energy 0.000108 kWh, range 0.000080 to 0.000156
+  emissions 0.000013 kgCO2e, range 0.000008 to 0.000037 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 52.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:35] train fusion_textcnn_event_balanced seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling event_balanced --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:36] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:36] offline tracker init
+[codecarbon WARNING @ 02:27:36] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:36] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:36] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed1_final_20261207T022736_1b8129b4/energy.csv
+UCLGPU_C_fusion_textcnn_event_balanced_seed1_final_20261207T022736_1b8129b4: task=event_shift model=fusion_textcnn_event_balanced seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.4007  val_loss 0.3887  val_macro_f1 0.7614  *
+  epoch  2  train_loss 0.2618  val_loss 0.6403  val_macro_f1 0.6542
+  epoch  3  train_loss 0.2053  val_loss 0.5092  val_macro_f1 0.7193
+  epoch  4  train_loss 0.1672  val_loss 0.4683  val_macro_f1 0.7533
+selected epoch 1 (early_stopped)
+val macro-F1 0.7614  val acc 0.8418
+UCLGPU_C_fusion_textcnn_event_balanced_seed1_final_20261207T022736_1b8129b4: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed1_final_20261207T022736_1b8129b4
+  runtime 3.3 s (tracker 3.1 s)
+  energy 0.000076 kWh, range 0.000056 to 0.000111
+  emissions 0.000009 kgCO2e, range 0.000005 to 0.000026 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 56.2 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:40] train fusion_textcnn_uniform_resample seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling uniform_resample --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:41] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:41] offline tracker init
+[codecarbon WARNING @ 02:27:41] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:41] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:41] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f/energy.csv
+UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f: task=event_shift model=fusion_textcnn_uniform_resample seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling uniform_resample: expected event share per epoch hurricane_harvey 30.4%, hurricane_irma 26.8%, hurricane_maria 29.8%, iraq_iran_earthquake 4.8%, srilanka_floods 8.3%
+  epoch  1  train_loss 0.4168  val_loss 0.4462  val_macro_f1 0.7192  *
+  epoch  2  train_loss 0.3054  val_loss 0.4779  val_macro_f1 0.7196  *
+  epoch  3  train_loss 0.2396  val_loss 0.6111  val_macro_f1 0.6786
+  epoch  4  train_loss 0.1945  val_loss 0.5049  val_macro_f1 0.7308  *
+  epoch  5  train_loss 0.1625  val_loss 0.6948  val_macro_f1 0.6554
+  epoch  6  train_loss 0.1273  val_loss 0.7371  val_macro_f1 0.6631
+  epoch  7  train_loss 0.1105  val_loss 0.7562  val_macro_f1 0.6950
+selected epoch 4 (early_stopped)
+val macro-F1 0.7308  val acc 0.7866
+UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f
+  runtime 4.4 s (tracker 4.1 s)
+  energy 0.000109 kWh, range 0.000081 to 0.000158
+  emissions 0.000013 kgCO2e, range 0.000008 to 0.000038 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 59.7 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:46] train image_event_balanced seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --sampling event_balanced --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:47] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:47] offline tracker init
+[codecarbon WARNING @ 02:27:47] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:47] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:47] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa/energy.csv
+UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa: task=event_shift model=image_event_balanced seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.5063  val_loss 0.4067  val_macro_f1 0.7491  *
+  epoch  2  train_loss 0.4590  val_loss 0.4633  val_macro_f1 0.7206
+  epoch  3  train_loss 0.4387  val_loss 0.4532  val_macro_f1 0.7505  *
+  epoch  4  train_loss 0.4351  val_loss 0.4581  val_macro_f1 0.7235
+  epoch  5  train_loss 0.4274  val_loss 0.4489  val_macro_f1 0.7174
+  epoch  6  train_loss 0.4218  val_loss 0.4405  val_macro_f1 0.7351
+selected epoch 3 (early_stopped)
+val macro-F1 0.7505  val acc 0.8209
+UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa
+  runtime 2.3 s (tracker 2.1 s)
+  energy 0.000044 kWh, range 0.000031 to 0.000066
+  emissions 0.000005 kgCO2e, range 0.000003 to 0.000016 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 33.7 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:50] train text_bilstm seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder bilstm --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:51] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:51] offline tracker init
+[codecarbon WARNING @ 02:27:51] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:51] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:51] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed1_final_20261207T022751_79e27abd/energy.csv
+UCLGPU_C_text_bilstm_seed1_final_20261207T022751_79e27abd: task=event_shift model=text_bilstm seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,320,962
+  epoch  1  train_loss 0.5016  val_loss 0.6582  val_macro_f1 0.5918  *
+  epoch  2  train_loss 0.3485  val_loss 0.7409  val_macro_f1 0.5914
+  epoch  3  train_loss 0.2618  val_loss 0.9077  val_macro_f1 0.5571
+  epoch  4  train_loss 0.1835  val_loss 0.8464  val_macro_f1 0.6190  *
+  epoch  5  train_loss 0.1241  val_loss 1.1483  val_macro_f1 0.5988
+  epoch  6  train_loss 0.0767  val_loss 1.2701  val_macro_f1 0.6118
+  epoch  7  train_loss 0.0504  val_loss 1.7749  val_macro_f1 0.5955
+selected epoch 4 (early_stopped)
+val macro-F1 0.6190  val acc 0.6745
+UCLGPU_C_text_bilstm_seed1_final_20261207T022751_79e27abd: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_bilstm_seed1_final_20261207T022751_79e27abd
+  runtime 5.8 s (tracker 5.6 s)
+  energy 0.000151 kWh, range 0.000114 to 0.000218
+  emissions 0.000018 kgCO2e, range 0.000011 to 0.000052 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 57.4 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:27:57] train fusion_bilstm seed 1 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder bilstm --seed 1 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:27:58] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:27:58] offline tracker init
+[codecarbon WARNING @ 02:27:58] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:27:58] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:27:58] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe/energy.csv
+UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe: task=event_shift model=fusion_bilstm seed=1 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,452,034
+  epoch  1  train_loss 0.4182  val_loss 0.4906  val_macro_f1 0.7106  *
+  epoch  2  train_loss 0.2979  val_loss 0.5289  val_macro_f1 0.7040
+  epoch  3  train_loss 0.2229  val_loss 0.5710  val_macro_f1 0.6850
+  epoch  4  train_loss 0.1608  val_loss 0.4840  val_macro_f1 0.7380  *
+  epoch  5  train_loss 0.1174  val_loss 0.5964  val_macro_f1 0.7106
+  epoch  6  train_loss 0.0774  val_loss 0.7469  val_macro_f1 0.7094
+  epoch  7  train_loss 0.0552  val_loss 1.1596  val_macro_f1 0.6906
+selected epoch 4 (early_stopped)
+val macro-F1 0.7380  val acc 0.7941
+UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe
+  runtime 5.9 s (tracker 5.6 s)
+  energy 0.000144 kWh, range 0.000106 to 0.000209
+  emissions 0.000018 kgCO2e, range 0.000010 to 0.000050 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 52.2 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:04] train text_textcnn seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder textcnn --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:06] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:06] offline tracker init
+[codecarbon WARNING @ 02:28:06] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:06] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:06] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed2_final_20261207T022806_38fb4481/energy.csv
+UCLGPU_C_text_textcnn_seed2_final_20261207T022806_38fb4481: task=event_shift model=text_textcnn seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,138,862
+  epoch  1  train_loss 0.5564  val_loss 0.6419  val_macro_f1 0.5596  *
+  epoch  2  train_loss 0.4249  val_loss 0.5746  val_macro_f1 0.6120  *
+  epoch  3  train_loss 0.3313  val_loss 0.6988  val_macro_f1 0.5924
+  epoch  4  train_loss 0.2653  val_loss 0.6193  val_macro_f1 0.6125  *
+  epoch  5  train_loss 0.2051  val_loss 0.6891  val_macro_f1 0.6186  *
+  epoch  6  train_loss 0.1531  val_loss 0.8101  val_macro_f1 0.6074
+  epoch  7  train_loss 0.1280  val_loss 0.9679  val_macro_f1 0.6081
+  epoch  8  train_loss 0.0945  val_loss 1.1583  val_macro_f1 0.5820
+selected epoch 5 (early_stopped)
+val macro-F1 0.6186  val acc 0.7021
+UCLGPU_C_text_textcnn_seed2_final_20261207T022806_38fb4481: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_textcnn_seed2_final_20261207T022806_38fb4481
+  runtime 4.7 s (tracker 4.4 s)
+  energy 0.000120 kWh, range 0.000090 to 0.000174
+  emissions 0.000015 kgCO2e, range 0.000009 to 0.000041 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 55.3 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:11] train image seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:12] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:12] offline tracker init
+[codecarbon WARNING @ 02:28:12] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:12] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:12] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed2_final_20261207T022812_3429170e/energy.csv
+UCLGPU_C_image_seed2_final_20261207T022812_3429170e: task=event_shift model=image seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+  epoch  1  train_loss 0.5055  val_loss 0.4647  val_macro_f1 0.7245  *
+  epoch  2  train_loss 0.4690  val_loss 0.4128  val_macro_f1 0.7316  *
+  epoch  3  train_loss 0.4520  val_loss 0.4040  val_macro_f1 0.7452  *
+  epoch  4  train_loss 0.4447  val_loss 0.4669  val_macro_f1 0.7137
+  epoch  5  train_loss 0.4360  val_loss 0.4108  val_macro_f1 0.7377
+  epoch  6  train_loss 0.4299  val_loss 0.4564  val_macro_f1 0.7160
+selected epoch 3 (early_stopped)
+val macro-F1 0.7452  val acc 0.8351
+UCLGPU_C_image_seed2_final_20261207T022812_3429170e: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_seed2_final_20261207T022812_3429170e
+  runtime 2.3 s (tracker 2.0 s)
+  energy 0.000042 kWh, range 0.000029 to 0.000063
+  emissions 0.000005 kgCO2e, range 0.000003 to 0.000015 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 29.5 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:14] train fusion_textcnn seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:16] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:16] offline tracker init
+[codecarbon WARNING @ 02:28:16] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:16] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:16] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7/energy.csv
+UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7: task=event_shift model=fusion_textcnn seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+  epoch  1  train_loss 0.4479  val_loss 0.4635  val_macro_f1 0.7219  *
+  epoch  2  train_loss 0.3326  val_loss 0.4436  val_macro_f1 0.7279  *
+  epoch  3  train_loss 0.2633  val_loss 0.5732  val_macro_f1 0.6831
+  epoch  4  train_loss 0.2093  val_loss 0.4505  val_macro_f1 0.7301  *
+  epoch  5  train_loss 0.1597  val_loss 0.4704  val_macro_f1 0.7270
+  epoch  6  train_loss 0.1262  val_loss 0.5845  val_macro_f1 0.7072
+  epoch  7  train_loss 0.0995  val_loss 0.7840  val_macro_f1 0.6663
+selected epoch 4 (early_stopped)
+val macro-F1 0.7301  val acc 0.7975
+UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7
+  runtime 4.2 s (tracker 4.0 s)
+  energy 0.000114 kWh, range 0.000087 to 0.000164
+  emissions 0.000014 kgCO2e, range 0.000008 to 0.000039 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 56.8 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:20] train fusion_textcnn_event_balanced seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling event_balanced --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:21] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:21] offline tracker init
+[codecarbon WARNING @ 02:28:21] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:21] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:21] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f/energy.csv
+UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f: task=event_shift model=fusion_textcnn_event_balanced seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.3922  val_loss 0.4136  val_macro_f1 0.7343  *
+  epoch  2  train_loss 0.2605  val_loss 0.5165  val_macro_f1 0.6859
+  epoch  3  train_loss 0.2074  val_loss 0.4718  val_macro_f1 0.7207
+  epoch  4  train_loss 0.1593  val_loss 0.6041  val_macro_f1 0.6864
+selected epoch 1 (early_stopped)
+val macro-F1 0.7343  val acc 0.8042
+UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f
+  runtime 2.9 s (tracker 2.6 s)
+  energy 0.000072 kWh, range 0.000054 to 0.000104
+  emissions 0.000009 kgCO2e, range 0.000005 to 0.000025 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 52.1 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:25] train fusion_textcnn_uniform_resample seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder textcnn --sampling uniform_resample --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:26] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:26] offline tracker init
+[codecarbon WARNING @ 02:28:26] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:26] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:26] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed2_final_20261207T022826_203c0d25/energy.csv
+UCLGPU_C_fusion_textcnn_uniform_resample_seed2_final_20261207T022826_203c0d25: task=event_shift model=fusion_textcnn_uniform_resample seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling uniform_resample: expected event share per epoch hurricane_harvey 30.4%, hurricane_irma 26.8%, hurricane_maria 29.8%, iraq_iran_earthquake 4.8%, srilanka_floods 8.3%
+  epoch  1  train_loss 0.4386  val_loss 0.4027  val_macro_f1 0.7460  *
+  epoch  2  train_loss 0.3100  val_loss 0.4850  val_macro_f1 0.7037
+  epoch  3  train_loss 0.2432  val_loss 0.4148  val_macro_f1 0.7402
+  epoch  4  train_loss 0.1915  val_loss 0.5715  val_macro_f1 0.6733
+selected epoch 1 (early_stopped)
+val macro-F1 0.7460  val acc 0.8209
+UCLGPU_C_fusion_textcnn_uniform_resample_seed2_final_20261207T022826_203c0d25: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed2_final_20261207T022826_203c0d25
+  runtime 3.0 s (tracker 2.8 s)
+  energy 0.000071 kWh, range 0.000053 to 0.000104
+  emissions 0.000009 kgCO2e, range 0.000005 to 0.000025 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 45.9 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:29] train image_event_balanced seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model image --sampling event_balanced --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:30] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:30] offline tracker init
+[codecarbon WARNING @ 02:28:30] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:30] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:30] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed2_final_20261207T022830_341d814a/energy.csv
+UCLGPU_C_image_event_balanced_seed2_final_20261207T022830_341d814a: task=event_shift model=image_event_balanced seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.5009  val_loss 0.4390  val_macro_f1 0.7425  *
+  epoch  2  train_loss 0.4625  val_loss 0.4033  val_macro_f1 0.7492  *
+  epoch  3  train_loss 0.4566  val_loss 0.4681  val_macro_f1 0.7159
+  epoch  4  train_loss 0.4347  val_loss 0.4185  val_macro_f1 0.7479
+  epoch  5  train_loss 0.4215  val_loss 0.4122  val_macro_f1 0.7502  *
+  epoch  6  train_loss 0.4265  val_loss 0.4734  val_macro_f1 0.7249
+  epoch  7  train_loss 0.4233  val_loss 0.4661  val_macro_f1 0.7200
+  epoch  8  train_loss 0.4176  val_loss 0.4910  val_macro_f1 0.6971
+selected epoch 5 (early_stopped)
+val macro-F1 0.7502  val acc 0.8335
+UCLGPU_C_image_event_balanced_seed2_final_20261207T022830_341d814a: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_image_event_balanced_seed2_final_20261207T022830_341d814a
+  runtime 2.8 s (tracker 2.5 s)
+  energy 0.000055 kWh, range 0.000039 to 0.000082
+  emissions 0.000007 kgCO2e, range 0.000004 to 0.000019 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 35.2 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:33] train text_bilstm seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model text --text-encoder bilstm --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:35] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:35] offline tracker init
+[codecarbon WARNING @ 02:28:35] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:35] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:35] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed2_final_20261207T022835_8241214f/energy.csv
+UCLGPU_C_text_bilstm_seed2_final_20261207T022835_8241214f: task=event_shift model=text_bilstm seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,320,962
+  epoch  1  train_loss 0.5008  val_loss 0.7792  val_macro_f1 0.5425  *
+  epoch  2  train_loss 0.3536  val_loss 0.7391  val_macro_f1 0.5991  *
+  epoch  3  train_loss 0.2592  val_loss 0.9129  val_macro_f1 0.5789
+  epoch  4  train_loss 0.1887  val_loss 0.9542  val_macro_f1 0.5856
+  epoch  5  train_loss 0.1222  val_loss 0.9755  val_macro_f1 0.5923
+selected epoch 2 (early_stopped)
+val macro-F1 0.5991  val acc 0.6510
+UCLGPU_C_text_bilstm_seed2_final_20261207T022835_8241214f: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_text_bilstm_seed2_final_20261207T022835_8241214f
+  runtime 4.3 s (tracker 4.1 s)
+  energy 0.000109 kWh, range 0.000081 to 0.000158
+  emissions 0.000013 kgCO2e, range 0.000008 to 0.000037 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 55.9 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:39] train fusion_bilstm seed 2 (final)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/train.py --task event_shift --model fusion --text-encoder bilstm --seed 2 --run-type final --device cuda --member UCLGPU --purpose Part C final; UCL GPU ground truth; NVIDIA GeForce RTX 4070 Ti SUPER on bumblebee.cs.ucl.ac.uk; commit 3051726
+[codecarbon WARNING @ 02:28:41] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:41] offline tracker init
+[codecarbon WARNING @ 02:28:41] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:41] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:41] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed2_final_20261207T022840_01a31628/energy.csv
+UCLGPU_C_fusion_bilstm_seed2_final_20261207T022840_01a31628: task=event_shift model=fusion_bilstm seed=2 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,452,034
+  epoch  1  train_loss 0.4183  val_loss 0.5210  val_macro_f1 0.6934  *
+  epoch  2  train_loss 0.2920  val_loss 0.4624  val_macro_f1 0.7218  *
+  epoch  3  train_loss 0.2216  val_loss 0.5402  val_macro_f1 0.7104
+  epoch  4  train_loss 0.1653  val_loss 0.7128  val_macro_f1 0.6725
+  epoch  5  train_loss 0.1176  val_loss 0.5164  val_macro_f1 0.7222  *
+  epoch  6  train_loss 0.0766  val_loss 0.7783  val_macro_f1 0.6922
+  epoch  7  train_loss 0.0454  val_loss 1.1955  val_macro_f1 0.6775
+  epoch  8  train_loss 0.0375  val_loss 1.0260  val_macro_f1 0.7044
+selected epoch 5 (early_stopped)
+val macro-F1 0.7222  val acc 0.8033
+UCLGPU_C_fusion_bilstm_seed2_final_20261207T022840_01a31628: early-stopped (run_type=final, stage=part_c_extension)
+  logs: logs/runs/UCLGPU_C_fusion_bilstm_seed2_final_20261207T022840_01a31628
+  runtime 6.0 s (tracker 5.7 s)
+  energy 0.000162 kWh, range 0.000123 to 0.000233
+  emissions 0.000020 kgCO2e, range 0.000012 to 0.000055 (central 122 gCO2/kWh)
+  average power: CPU 12.0 W, GPU 60.2 W, RAM 20.0 W
+  method: CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)
+  missing: CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)
+Test not evaluated here: after all final runs, use scripts/evaluate_final.py
+
+[02:28:47] median-validation selection, then test evaluation
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/evaluate_final.py --task event_shift --member UCLGPU --device cuda
+median-validation selection -> /scratch0/yjoshi/DeepLearning-Coursework/results/selection/partC_event_shift_median_validation_selection.json
+  fusion_bilstm                    UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe (val macro-F1 0.7380)
+  fusion_textcnn                   UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7 (val macro-F1 0.7301)
+  fusion_textcnn_event_balanced    UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f (val macro-F1 0.7343)
+  fusion_textcnn_uniform_resample  UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f (val macro-F1 0.7308)
+  image                            UCLGPU_C_image_seed2_final_20261207T022812_3429170e (val macro-F1 0.7452)
+  image_event_balanced             UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa (val macro-F1 0.7505)
+  majority                         UCLGPU_C_majority_final_20261207T022639_526ea67d (val macro-F1 0.4355)
+  text_bilstm                      UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff (val macro-F1 0.6093)
+  text_textcnn                     UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f (val macro-F1 0.6184)
+25 final runs to evaluate on test (0 already done)
+[codecarbon WARNING @ 02:28:48] AMD GPU detected but amdsmi is not available. Please install amdsmi to get GPU metrics.
+[codecarbon INFO @ 02:28:48] offline tracker init
+[codecarbon WARNING @ 02:28:48] Multiple instances of codecarbon are allowed to run at the same time.
+[codecarbon INFO @ 02:28:48] Using forced carbon intensity: 122.0 gCO2e/kWh.
+[codecarbon INFO @ 02:28:48] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed0_test_eval_20261207T022848_ff1d7967/energy.csv
+  UCLGPU_C_fusion_bilstm_seed0_final_20261207T022714_126ed472 -> UCLGPU_C_fusion_bilstm_seed0_test_eval_20261207T022848_ff1d7967: test macro-F1 0.7497, accuracy 0.7810
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed1_test_eval_20261207T022849_e2bd4115/energy.csv
+  UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe -> UCLGPU_C_fusion_bilstm_seed1_test_eval_20261207T022849_e2bd4115: test macro-F1 0.7433, accuracy 0.8016
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_bilstm_seed2_test_eval_20261207T022849_3b5207d0/energy.csv
+  UCLGPU_C_fusion_bilstm_seed2_final_20261207T022840_01a31628 -> UCLGPU_C_fusion_bilstm_seed2_test_eval_20261207T022849_3b5207d0: test macro-F1 0.7654, accuracy 0.8088
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed0_test_eval_20261207T022849_62404bef/energy.csv
+  UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf -> UCLGPU_C_fusion_textcnn_event_balanced_seed0_test_eval_20261207T022849_62404bef: test macro-F1 0.7524, accuracy 0.7899
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed1_test_eval_20261207T022849_e0147547/energy.csv
+  UCLGPU_C_fusion_textcnn_event_balanced_seed1_final_20261207T022736_1b8129b4 -> UCLGPU_C_fusion_textcnn_event_balanced_seed1_test_eval_20261207T022849_e0147547: test macro-F1 0.7478, accuracy 0.8205
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_event_balanced_seed2_test_eval_20261207T022849_8a7aec9e/energy.csv
+  UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f -> UCLGPU_C_fusion_textcnn_event_balanced_seed2_test_eval_20261207T022849_8a7aec9e: test macro-F1 0.7634, accuracy 0.8124
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed0_test_eval_20261207T022849_00cea295/energy.csv
+  UCLGPU_C_fusion_textcnn_seed0_final_20261207T022650_d340309f -> UCLGPU_C_fusion_textcnn_seed0_test_eval_20261207T022849_00cea295: test macro-F1 0.7786, accuracy 0.8151
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed1_test_eval_20261207T022849_72e8a861/energy.csv
+  UCLGPU_C_fusion_textcnn_seed1_final_20261207T022730_c48405ae -> UCLGPU_C_fusion_textcnn_seed1_test_eval_20261207T022849_72e8a861: test macro-F1 0.7665, accuracy 0.8276
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_seed2_test_eval_20261207T022849_1b9f0bb9/energy.csv
+  UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7 -> UCLGPU_C_fusion_textcnn_seed2_test_eval_20261207T022849_1b9f0bb9: test macro-F1 0.7702, accuracy 0.8169
+[codecarbon INFO @ 02:28:49] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed0_test_eval_20261207T022849_11a31cfe/energy.csv
+  UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76 -> UCLGPU_C_fusion_textcnn_uniform_resample_seed0_test_eval_20261207T022849_11a31cfe: test macro-F1 0.7333, accuracy 0.7747
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed1_test_eval_20261207T022849_7edbdd47/energy.csv
+  UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f -> UCLGPU_C_fusion_textcnn_uniform_resample_seed1_test_eval_20261207T022849_7edbdd47: test macro-F1 0.7550, accuracy 0.8169
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_fusion_textcnn_uniform_resample_seed2_test_eval_20261207T022850_6e048871/energy.csv
+  UCLGPU_C_fusion_textcnn_uniform_resample_seed2_final_20261207T022826_203c0d25 -> UCLGPU_C_fusion_textcnn_uniform_resample_seed2_test_eval_20261207T022850_6e048871: test macro-F1 0.7651, accuracy 0.8151
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed0_test_eval_20261207T022850_745194aa/energy.csv
+  UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126 -> UCLGPU_C_image_event_balanced_seed0_test_eval_20261207T022850_745194aa: test macro-F1 0.7916, accuracy 0.8366
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed1_test_eval_20261207T022850_e36cca6b/energy.csv
+  UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa -> UCLGPU_C_image_event_balanced_seed1_test_eval_20261207T022850_e36cca6b: test macro-F1 0.7850, accuracy 0.8268
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_event_balanced_seed2_test_eval_20261207T022850_dba7b99c/energy.csv
+  UCLGPU_C_image_event_balanced_seed2_final_20261207T022830_341d814a -> UCLGPU_C_image_event_balanced_seed2_test_eval_20261207T022850_dba7b99c: test macro-F1 0.7782, accuracy 0.8276
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed0_test_eval_20261207T022850_65e91dfb/energy.csv
+  UCLGPU_C_image_seed0_final_20261207T022646_a0d9a4a3 -> UCLGPU_C_image_seed0_test_eval_20261207T022850_65e91dfb: test macro-F1 0.7724, accuracy 0.8124
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed1_test_eval_20261207T022850_8ac4ea33/energy.csv
+  UCLGPU_C_image_seed1_final_20261207T022727_ce9e9448 -> UCLGPU_C_image_seed1_test_eval_20261207T022850_8ac4ea33: test macro-F1 0.7727, accuracy 0.8232
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_image_seed2_test_eval_20261207T022850_f7ad5592/energy.csv
+  UCLGPU_C_image_seed2_final_20261207T022812_3429170e -> UCLGPU_C_image_seed2_test_eval_20261207T022850_f7ad5592: test macro-F1 0.7681, accuracy 0.8259
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_majority_test_eval_20261207T022850_4f3c41c1/energy.csv
+  UCLGPU_C_majority_final_20261207T022639_526ea67d -> UCLGPU_C_majority_test_eval_20261207T022850_4f3c41c1: test macro-F1 0.4189, accuracy 0.7208
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed0_test_eval_20261207T022850_277fb045/energy.csv
+  UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff -> UCLGPU_C_text_bilstm_seed0_test_eval_20261207T022850_277fb045: test macro-F1 0.6042, accuracy 0.6589
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed1_test_eval_20261207T022850_21773ef7/energy.csv
+  UCLGPU_C_text_bilstm_seed1_final_20261207T022751_79e27abd -> UCLGPU_C_text_bilstm_seed1_test_eval_20261207T022850_21773ef7: test macro-F1 0.6589, accuracy 0.7397
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_bilstm_seed2_test_eval_20261207T022850_b2cc805e/energy.csv
+  UCLGPU_C_text_bilstm_seed2_final_20261207T022835_8241214f -> UCLGPU_C_text_bilstm_seed2_test_eval_20261207T022850_b2cc805e: test macro-F1 0.6367, accuracy 0.6921
+[codecarbon INFO @ 02:28:50] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed0_test_eval_20261207T022850_de5f0e3a/energy.csv
+  UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f -> UCLGPU_C_text_textcnn_seed0_test_eval_20261207T022850_de5f0e3a: test macro-F1 0.6388, accuracy 0.6732
+[codecarbon INFO @ 02:28:51] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed1_test_eval_20261207T022851_ef646bd0/energy.csv
+  UCLGPU_C_text_textcnn_seed1_final_20261207T022720_36a4bbeb -> UCLGPU_C_text_textcnn_seed1_test_eval_20261207T022851_ef646bd0: test macro-F1 0.6582, accuracy 0.7388
+[codecarbon INFO @ 02:28:51] Emissions data (if any) will be saved to file /scratch0/yjoshi/DeepLearning-Coursework/logs/runs/UCLGPU_C_text_textcnn_seed2_test_eval_20261207T022851_6ce71e6b/energy.csv
+  UCLGPU_C_text_textcnn_seed2_final_20261207T022806_38fb4481 -> UCLGPU_C_text_textcnn_seed2_test_eval_20261207T022851_6ce71e6b: test macro-F1 0.6710, accuracy 0.7136
+Next: python -m scripts.aggregate_runs, then scripts/summarise.py
+
+[02:28:51] experiment log and Tables 1-2
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python -m scripts.aggregate_runs
+{
+  "runs": 152,
+  "runs_by_run_type": {
+    "debug": 10,
+    "exploratory": 3,
+    "final": 139,
+    "failed": 0
+  },
+  "runs_by_status": {
+    "completed": 84,
+    "early-stopped": 68
+  },
+  "epochs_completed_total": 574,
+  "runtime_seconds_total": 656.7566210671066,
+  "energy_kwh_total": 0.011607163004092173,
+  "energy_kwh_low_total": 0.007619125608692864,
+  "energy_kwh_high_total": 0.0175331960553384,
+  "emissions_kgco2e_total": 0.001416073886499245,
+  "emissions_kgco2e_low_total": 0.0007161978072171293,
+  "emissions_kgco2e_high_total": 0.004165694517591795,
+  "failed_energy_kwh": 0,
+  "training_energy_kwh": 0.006777660222605567,
+  "wasted_compute_ratio": 0.0,
+  "measurement_method_ids": [
+    "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10"
+  ],
+  "warnings": []
+}
+Wrote run_log.csv, stage_summary.csv, model_summary.csv, aggregate_summary.json to logs/
+
+[02:28:51] results tables and figures
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/summarise.py --task event_shift --member UCLGPU
+25 runs; reporting on the test split -> results/summary/event_shift/final
+fusion example cases (test): {'all agree or all wrong': 665, 'helps: one unimodal wrong': 277, 'fails: one unimodal right': 125, 'fails: both unimodal right': 24, 'helps: both unimodal wrong': 23}
+generalisation gap on the 127 Mexico rows of the official test split (small subset: read with the seed spread)
+                         config  seen_same_rows_mean  unseen_same_rows_mean  gap_seen_minus_unseen  unseen_all_mexico_mean
+                       majority                0.398                  0.398                  0.000                   0.419
+                   text_textcnn                0.724                  0.725                 -0.000                   0.656
+                    text_bilstm                0.667                  0.689                 -0.022                   0.633
+                          image                0.830                  0.806                  0.024                   0.771
+           image_event_balanced                  NaN                  0.822                    NaN                   0.785
+                 fusion_textcnn                0.800                  0.830                 -0.030                   0.772
+  fusion_textcnn_event_balanced                  NaN                  0.809                    NaN                   0.755
+fusion_textcnn_uniform_resample                  NaN                  0.821                    NaN                   0.751
+                  fusion_bilstm                0.823                  0.805                  0.018                   0.753
+| Model | Seeds | Val macro-F1 | Test macro-F1 | Test accuracy | Test weighted-F1 | Test informative P | Test informative R | Params | Epochs (best) | Train time (s) | Energy/run (kWh) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Majority baseline | 1 | 0.436 ± 0.000 | 0.419 ± 0.000 | 0.721 ± 0.000 | 0.604 ± 0.000 | 0.721 ± 0.000 | 1.000 ± 0.000 | 0 | — | 0.0 ± 0.0 | 1.72e-06 |
+| Text (TextCNN) | 3 | 0.617 ± 0.003 | 0.656 ± 0.016 | 0.709 ± 0.033 | 0.714 ± 0.023 | 0.825 ± 0.022 | 0.758 ± 0.085 | 1,138,862 | 8.0 (5.0) | 3.7 ± 0.6 | 1.20e-04 |
+| Text (BiLSTM) | 3 | 0.609 ± 0.010 | 0.633 ± 0.028 | 0.697 ± 0.041 | 0.700 ± 0.032 | 0.800 ± 0.008 | 0.772 ± 0.070 | 1,320,962 | 5.3 (2.3) | 3.6 ± 1.1 | 1.18e-04 |
+| Image | 3 | 0.746 ± 0.003 | 0.771 ± 0.003 | 0.820 ± 0.007 | 0.818 ± 0.003 | 0.865 ± 0.015 | 0.890 ± 0.033 | 131,842 | 4.7 (1.7) | 1.2 ± 0.3 | 3.54e-05 |
+| Image + event-balanced sampling | 3 | 0.752 ± 0.003 | 0.785 ± 0.007 | 0.830 ± 0.005 | 0.829 ± 0.005 | 0.873 ± 0.008 | 0.895 ± 0.013 | 131,842 | 6.3 (3.3) | 1.6 ± 0.4 | 4.56e-05 |
+| Fusion (TextCNN) | 3 | 0.740 ± 0.019 | 0.772 ± 0.006 | 0.820 ± 0.007 | 0.818 ± 0.002 | 0.869 ± 0.022 | 0.885 ± 0.041 | 1,269,934 | 6.3 (3.3) | 3.0 ± 0.5 | 1.02e-04 |
+| Fusion (TextCNN) + event-balanced sampling | 3 | 0.742 ± 0.017 | 0.755 ± 0.008 | 0.808 ± 0.016 | 0.804 ± 0.008 | 0.859 ± 0.025 | 0.880 ± 0.062 | 1,269,934 | 5.0 (2.0) | 2.5 ± 0.8 | 8.68e-05 |
+| Fusion (TextCNN) + uniform resampling | 3 | 0.734 ± 0.010 | 0.751 ± 0.016 | 0.802 ± 0.024 | 0.801 ± 0.018 | 0.858 ± 0.013 | 0.870 ± 0.054 | 1,269,934 | 5.3 (2.3) | 2.6 ± 0.7 | 8.91e-05 |
+| Fusion (BiLSTM) | 3 | 0.734 ± 0.011 | 0.753 ± 0.011 | 0.797 ± 0.014 | 0.799 ± 0.011 | 0.872 ± 0.025 | 0.844 ± 0.051 | 1,452,034 | 6.3 (3.3) | 4.2 ± 1.2 | 1.35e-04 |
+
+Per-class test F1 (mean ± std) and number correct per seed:
+
+| Model | not_informative | informative |
+|---|---|---|
+| Majority baseline | 0.000 ± 0.000 (0/311) | 0.838 ± 0.000 (803/803) |
+| Text (TextCNN) | 0.524 ± 0.030 (203/311 141/311 197/311) | 0.788 ± 0.037 (547/803 682/803 598/803) |
+| Text (BiLSTM) | 0.482 ± 0.021 (160/311 141/311 168/311) | 0.785 ± 0.037 (574/803 683/803 603/803) |
+| Image | 0.665 ± 0.012 (219/311 196/311 182/311) | 0.877 ± 0.008 (686/803 721/803 738/803) |
+| Image + event-balanced sampling | 0.686 ± 0.011 (207/311 215/311 198/311) | 0.884 ± 0.004 (725/803 706/803 724/803) |
+| Fusion (TextCNN) | 0.668 ± 0.021 (228/311 176/311 204/311) | 0.876 ± 0.009 (680/803 746/803 706/803) |
+| Fusion (TextCNN) + event-balanced sampling | 0.641 ± 0.025 (223/311 158/311 199/311) | 0.868 ± 0.017 (657/803 756/803 706/803) |
+| Fusion (TextCNN) + uniform resampling | 0.639 ± 0.016 (212/311 175/311 197/311) | 0.863 ± 0.022 (651/803 735/803 711/803) |
+| Fusion (BiLSTM) | 0.649 ± 0.024 (238/311 181/311 211/311) | 0.857 ± 0.016 (632/803 712/803 690/803) |
+
+Mean ± sample standard deviation (ddof=1) over seeds. Confusion matrices use the run with the median validation macro-F1 (`selected_run` in summary.csv).
+
+
+[02:29:00] significance tests (from saved test predictions; no training)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/significance.py --task event_shift --member UCLGPU
+Paired bootstrap over the 1,114 test examples (10,000 resamples, RNG seed 0); the statistic is the macro-F1 difference averaged over seeds. McNemar's exact test per seed on paired correctness. p-values Holm-corrected across the comparisons below (within each family: primary = the brief's comparisons, secondary = extra analyses).
+
+**Primary comparisons**
+
+| Comparison | Δ macro-F1 (points) | 95% CI | p (Holm) | McNemar p per seed | Verdict |
+|---|---|---|---|---|---|
+| Fusion + event-balanced sampling vs Fusion (TextCNN) | -1.7 | [-3.1, -0.4] | 0.0276 | 0.00906, 0.456, 0.719 | significant at 5% |
+| Fusion + event-balanced sampling vs Fusion + uniform resampling | +0.3 | [-1.0, +1.7] | 0.624 | 0.139, 0.762, 0.822 | not significant at 5% |
+| Fusion + uniform resampling vs Fusion (TextCNN) | -2.1 | [-3.3, -0.8] | 0.0048 | 7.39e-07, 0.169, 0.927 | significant at 5% |
+
+**Secondary comparisons**
+
+| Comparison | Δ macro-F1 (points) | 95% CI | p (Holm) | McNemar p per seed | Verdict |
+|---|---|---|---|---|---|
+| Fusion (TextCNN) vs Text (TextCNN) | +11.6 | [+9.3, +13.8] | < 1e-04 | 4.52e-22, 2.46e-14, 7.68e-16 | significant at 5% |
+| Fusion (TextCNN) vs Image | +0.1 | [-2.3, +2.5] | 0.949 | 0.873, 0.758, 0.533 | not significant at 5% |
+| Image vs Text (TextCNN) | +11.5 | [+8.1, +14.9] | < 1e-04 | 1.09e-14, 1.97e-07, 1.03e-10 | significant at 5% |
+| Image + event-balanced sampling vs Image | +1.4 | [+0.3, +2.5] | 0.0264 | 0.00109, 0.716, 0.892 | significant at 5% |
+| Fusion (BiLSTM) vs Fusion (TextCNN) | -1.9 | [-3.3, -0.5] | 0.0264 | 0.000156, 0.00464, 0.467 | significant at 5% |
+| Text (BiLSTM) vs Text (TextCNN) | -2.3 | [-3.9, -0.7] | 0.0168 | 0.274, 1, 0.0897 | significant at 5% |
+
+Wrote /scratch0/yjoshi/DeepLearning-Coursework/results/summary/event_shift/final/significance.csv and significance.md
+
+[02:29:03] C2 pre-registered decision rule and near-duplicate sensitivity (saved predictions only)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/c2_analysis.py --member UCLGPU
+# Part C2: pre-registered decision rule
+
+Rule (fixed before any C2 training): event-balanced must beat BOTH plain fusion and uniform resampling by more than the seed std (threshold = the larger seed std of the two configurations compared).
+Metric: Mexico (test) macro-F1, mean over seeds 0, 1, 2.
+
+| Configuration | Mexico macro-F1 (mean ± std) | Per seed |
+|---|---|---|
+| Fusion (TextCNN) | 0.772 ± 0.006 | 0.779, 0.766, 0.770 |
+| Fusion + event-balanced sampling | 0.755 ± 0.008 | 0.752, 0.748, 0.763 |
+| Fusion + uniform resampling | 0.751 ± 0.016 | 0.733, 0.755, 0.765 |
+
+| Event-balanced vs | Margin | Threshold (seed std) | Clears it? |
+|---|---|---|---|
+| Fusion (TextCNN) | -0.017 | 0.008 | yes, below |
+| Fusion + uniform resampling | +0.003 | 0.016 | no |
+
+**Verdict: no effect (hypothesis not supported).**
+
+The paired bootstrap tests in significance.md test the same comparisons on test-set sampling variation; this rule uses seed variation. Report both.
+
+# Part C2: Mexico scores without near-duplicate posts
+
+38 of 1114 Mexico rows have an exact or near copy in the training or validation events (tweet token Jaccard >= 0.8, image feature cosine >= 0.95, identical image file or identical normalised text; image check: done). Scores below leave them out; no retraining.
+
+| Model | All Mexico rows | Without near-duplicates | Change |
+|---|---|---|---|
+| Majority | 0.419 ± 0.000 | 0.424 ± 0.000 | +0.005 |
+| Text (TextCNN) | 0.656 ± 0.016 | 0.648 ± 0.017 | -0.008 |
+| Text (BiLSTM) | 0.633 ± 0.028 | 0.630 ± 0.024 | -0.004 |
+| Image | 0.771 ± 0.003 | 0.764 ± 0.002 | -0.007 |
+| Image + event-balanced sampling | 0.785 ± 0.007 | 0.780 ± 0.007 | -0.005 |
+| Fusion (TextCNN) | 0.772 ± 0.006 | 0.767 ± 0.008 | -0.005 |
+| Fusion + event-balanced sampling | 0.755 ± 0.008 | 0.753 ± 0.011 | -0.002 |
+| Fusion + uniform resampling | 0.751 ± 0.016 | 0.753 ± 0.016 | +0.002 |
+| Fusion (BiLSTM) | 0.753 ± 0.011 | 0.753 ± 0.012 | +0.001 |
+
+[02:29:05] C2 comparison figures: hypothesis (event-balanced vs plain fusion)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/compare_models.py --task event_shift --models fusion_textcnn_event_balanced fusion_textcnn --member UCLGPU
+Wrote results/summary/event_shift/final/comparisons/fusion_textcnn_event_balanced_vs_fusion_textcnn.png and .csv
+
+[02:29:08] C2 comparison figures: best vs worst learned model
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/compare_models.py --task event_shift --member UCLGPU
+Wrote results/summary/event_shift/final/comparisons/image_event_balanced_vs_text_bilstm.png and .csv
+
+[02:29:11] energy figures
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/energy_figures.py --part C --member UCLGPU
+                                             Model  Seeds  Test macro-F1  Energy per seed (kWh)  Energy, all seeds (kWh)  Emissions per seed (kgCO2e)  Macro-F1 per kWh  Macro-F1 per kgCO2e  Marginal gCO2e per +0.01 macro-F1 vs majority  Idle-draw share of energy
+                                    Majority class      1         0.4189              1.717e-06                1.717e-06                    2.094e-07               NaN                  NaN                                            NaN                        NaN
+                               Text only (TextCNN)      3          0.656              0.0001205                0.0003614                     1.47e-05              5445            4.463e+04                                       0.000611                     0.4673
+                                Text only (BiLSTM)      3         0.6333              0.0001175                0.0003525                    1.434e-05              5389            4.417e+04                                      0.0006589                     0.4678
+                             Image only (ResNet18)      3          0.771              3.538e-05                0.0001061                    4.316e-06         2.179e+04            1.786e+05                                      0.0001166                     0.5957
+   Image only (ResNet18) + event-balanced sampling      3         0.7849              4.564e-05                0.0001369                    5.569e-06          1.72e+04             1.41e+05                                      0.0001464                     0.5872
+                          Fusion (TextCNN + image)      3         0.7718              0.0001021                0.0003063                    1.246e-05              7559            6.196e+04                                       0.000347                     0.4599
+Fusion (TextCNN + image) + event-balanced sampling      3         0.7545              8.681e-05                0.0002604                    1.059e-05              8691            7.124e+04                                      0.0003093                     0.4786
+     Fusion (TextCNN + image) + uniform resampling      3         0.7511              8.915e-05                0.0002674                    1.088e-05              8425            6.906e+04                                      0.0003211                     0.4727
+                           Fusion (BiLSTM + image)      3         0.7528              0.0001355                0.0004064                    1.653e-05              5557            4.555e+04                                      0.0004887                     0.4666
+Idle baseline UCLGPU_C_idle_baseline_20261207T022430_b7222000: 44.5 W (CPU 12.0 W, GPU 12.5 W, RAM 20.0 W)
+Figures -> results/environment/partC/
+
+[02:29:12] scaling, dominance and machine consistency
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/env_report.py --part C --member UCLGPU
+            scenario dataset  energy_kwh  energy_kwh_low  energy_kwh_high  emissions_kgco2e
+            Measured      1x    0.003721        0.002419         0.005632          0.000454
+        Medium scale     10x    0.018524        0.013404         0.027132          0.002260
+         Large scale    100x    0.166561        0.123248         0.242127          0.020320
+Large scale + search    100x    0.166561        0.123248         0.242127          0.020320
+Machine consistency: all 53 runs share one value for every recorded hardware/software field
+Wrote results/environment/partC/
+
+[02:29:13] group report over all parts (totals, scaling, cross-part machine consistency)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/env_report.py --part all --member UCLGPU
+            scenario dataset  energy_kwh  energy_kwh_low  energy_kwh_high  emissions_kgco2e
+            Measured      1x    0.011607        0.007619         0.017533          0.001416
+        Medium scale     10x    0.060940        0.044455         0.089111          0.007435
+         Large scale    100x    0.554268        0.412817         0.804887          0.067621
+Large scale + search    100x    1.883179        1.404404         2.731078          0.229748
+Machine consistency: all 152 runs share one value for every recorded hardware/software field
+Wrote results/environment/all_parts/
+
+[02:29:14] teammates' runs (separate development table)
+    $ /scratch0/yjoshi/conda/envs/crisismmd-ucl-gpu/bin/python /scratch0/yjoshi/DeepLearning-Coursework/scripts/import_teammate_runs.py
+Aayan    origin/Aayan       42 runs
+Mehul    origin/Mehul       34 runs
+helitha  origin/helitha    115 runs
+ member coursework_part      workflow_stage  runs  failed_runs  missing_energy   energy_kwh  energy_kwh_low  energy_kwh_high  emissions_kgco2e  emissions_kgco2e_low  emissions_kgco2e_high  runtime_seconds
+  Aayan               A artefact_production   5.0          1.0             0.0 3.278692e-03    1.639346e-03     8.196730e-03      4.000004e-04          1.540985e-04           1.947453e-03       252.020000
+  Aayan               A         development   5.0          1.0             1.0 1.011181e-03    5.055904e-04     2.527952e-03      1.233641e-04          4.752550e-05           6.006136e-04        81.390000
+  Aayan               A          evaluation  16.0          0.0             0.0 1.798063e-04    8.990313e-05     4.495157e-04      2.193636e-05          8.450895e-06           1.068000e-04        37.380000
+  Aayan               A      final_training  16.0          0.0             0.0 1.008131e-02    5.040655e-03     2.520328e-02      1.229920e-03          4.738216e-04           5.988021e-03       774.860000
+  Mehul               A artefact_production   2.0          0.0             0.0 2.461587e-03    2.023535e-03     3.300721e-03      3.003136e-04          1.902123e-04           7.842150e-04        63.622966
+  Mehul               A         development   6.0          0.0             0.0 1.309745e-03    9.756737e-04     1.737022e-03      1.597889e-04          9.171333e-05           4.126974e-04        62.773816
+  Mehul               A          evaluation  13.0          0.0             0.0 4.401129e-07    3.369042e-07     5.937712e-07      5.369378e-08          3.166900e-08           1.410735e-07         0.474428
+  Mehul               A      final_training  13.0          0.0             0.0 9.211112e-04    7.604276e-04     1.227098e-03      1.123756e-04          7.148020e-05           2.915450e-04        24.268652
+helitha               A artefact_production   2.0          0.0             0.0 2.238943e-03    1.118679e-03     5.593395e-03      2.731511e-04          1.051558e-04           1.328929e-03       182.953295
+helitha               A         development  14.0          0.0             0.0 2.278839e-03    1.655559e-03     3.069481e-03      2.780183e-04          1.556226e-04           7.292750e-04       233.476250
+helitha               A          evaluation  16.0          0.0             0.0 5.644924e-05    4.305207e-05     7.612689e-05      6.886807e-06          4.046895e-06           1.808691e-05         4.440000
+helitha               A      final_training  16.0          0.0             0.0 4.661502e-03    3.556401e-03     6.286690e-03      5.687033e-04          3.343017e-04           1.493648e-03       372.390000
+helitha               B         development   6.0          0.0             0.0 1.614232e-03    1.250533e-03     2.180670e-03      1.969363e-04          1.175501e-04           5.181031e-04       119.031316
+helitha               B          evaluation  13.0          0.0             0.0 3.033691e-05    2.318191e-05     4.092070e-05      3.701104e-06          2.179100e-06           9.722308e-06         3.607329
+helitha               B      final_training  13.0          0.0             0.0 3.366733e-03    2.575172e-03     4.541779e-03      4.107414e-04          2.420661e-04           1.079077e-03       267.094772
+helitha               C    part_c_extension  35.0          0.0             0.0 5.121369e-03    3.869547e-03     6.951757e-03      6.248070e-04          3.637375e-04           1.651661e-03       424.182115
+  TOTAL             NaN                 NaN 191.0          2.0             1.0 3.861228e-02    2.512759e-02     7.138373e-02      4.710698e-03          2.361994e-03           1.695999e-02      2903.964940
+Wrote results/environment/other_hardware/teammate_runs.csv, teammate_summary.csv, teammate_hardware.csv
+
+[02:29:15] Selected (median-validation) checkpoints copied to checkpoints/partC/
+  machine snapshot -> logs/machine/20261207T022418Z_partC_end.txt
+
+[02:29:16] Part C finished. Results: results/summary/event_shift/final/, results/environment/partC/, logs/run_log.csv. Pipeline log: logs/pipeline/20261207T022418Z_partC.json

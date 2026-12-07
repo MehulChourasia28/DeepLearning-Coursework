@@ -1,0 +1,13 @@
+UCLGPU_C_fusion_textcnn_event_balanced_seed0_final_20261207T022655_20eedddf: task=event_shift model=fusion_textcnn_event_balanced seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.4009  val_loss 0.5320  val_macro_f1 0.6874  *
+  epoch  2  train_loss 0.2536  val_loss 0.4992  val_macro_f1 0.7106  *
+  epoch  3  train_loss 0.2013  val_loss 0.4990  val_macro_f1 0.7047
+  epoch  4  train_loss 0.1604  val_loss 0.4936  val_macro_f1 0.7289  *
+  epoch  5  train_loss 0.1372  val_loss 0.4879  val_macro_f1 0.7251
+  epoch  6  train_loss 0.1232  val_loss 0.5681  val_macro_f1 0.7085
+  epoch  7  train_loss 0.0983  val_loss 0.6285  val_macro_f1 0.7207
+selected epoch 4 (early_stopped)
+val macro-F1 0.7289  val acc 0.7950

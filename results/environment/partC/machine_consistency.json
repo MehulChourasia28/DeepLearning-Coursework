@@ -1,0 +1,93 @@
+{
+  "runs": 53,
+  "distinct_values": {
+    "hostname": [
+      "bumblebee.cs.ucl.ac.uk"
+    ],
+    "gpu_model": [
+      "NVIDIA GeForce RTX 4070 Ti SUPER"
+    ],
+    "gpu_uuid": [
+      "GPU-c52fa82f-0249-e776-992f-56c0d5e1873b"
+    ],
+    "gpu_driver_version": [
+      "580.126.09"
+    ],
+    "gpu_memory_total_gb": [
+      "15.99"
+    ],
+    "gpu_power_limit_w": [
+      "285.0"
+    ],
+    "gpu_max_sm_clock_mhz": [
+      "3120"
+    ],
+    "cpu_model": [
+      "AMD Ryzen 9 7900X3D 12-Core Processor"
+    ],
+    "cpu_count_logical": [
+      "24"
+    ],
+    "cpu_count_physical": [
+      "12"
+    ],
+    "cpu_freq_max_mhz": [
+      "5660.0"
+    ],
+    "cpu_scaling_governor": [
+      "powersave"
+    ],
+    "ram_gb": [
+      "61.65406799316406"
+    ],
+    "os": [
+      "Linux-5.14.0-570.58.1.el9_6.x86_64-x86_64-with-glibc2.34"
+    ],
+    "python_version": [
+      "3.12.3"
+    ],
+    "environment_hash": [
+      "ee906d5dce3f0701"
+    ],
+    "environment_matches_lock": [
+      "True"
+    ],
+    "torch_version": [
+      "2.5.1+cu124"
+    ],
+    "cuda_runtime_version": [
+      "12.4"
+    ],
+    "cudnn_version": [
+      "90100"
+    ],
+    "tracker_version": [
+      "3.3.2"
+    ],
+    "measurement_method_id": [
+      "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10"
+    ],
+    "git_commit": [
+      "3051726f23ceae4dc8d8f4c22c95576bad2a5f98"
+    ],
+    "git_dirty": [
+      "False"
+    ],
+    "rapl_readable": [
+      "False"
+    ],
+    "cpu_energy_status": [
+      "estimated"
+    ],
+    "gpu_energy_status": [
+      "measured"
+    ]
+  },
+  "fields_with_more_than_one_value": [],
+  "expected_to_vary": {},
+  "telemetry": {
+    "runs_with_samples": 28,
+    "runs_with_other_gpu_processes": [],
+    "runs_with_power_or_thermal_throttling": []
+  }
+}

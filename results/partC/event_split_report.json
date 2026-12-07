@@ -1,0 +1,1260 @@
+{
+  "description": "Part C2 event split of the agreed-label informativeness data (official splits pooled).",
+  "events": {
+    "train": [
+      "hurricane_harvey",
+      "hurricane_irma",
+      "hurricane_maria",
+      "iraq_iran_earthquake",
+      "srilanka_floods"
+    ],
+    "valid": [
+      "california_wildfires"
+    ],
+    "test": [
+      "mexico_earthquake"
+    ]
+  },
+  "drop_overlap": false,
+  "dropped_rows": {},
+  "rows": {
+    "train": 10399,
+    "valid": 1195,
+    "test": 1114
+  },
+  "expected_rows_in_brief": {
+    "train": 10399,
+    "valid": 1195,
+    "test": 1114
+  },
+  "matches_brief": {
+    "train": true,
+    "valid": true,
+    "test": true
+  },
+  "per_event": {
+    "srilanka_floods": {
+      "split": "train",
+      "rows": 859,
+      "share_of_split": 0.0826,
+      "informative_rate": 0.2654,
+      "labels": {
+        "not_informative": 631,
+        "informative": 228
+      },
+      "official_split_rows": {
+        "train": 674,
+        "test": 94,
+        "valid": 91
+      }
+    },
+    "iraq_iran_earthquake": {
+      "split": "train",
+      "rows": 500,
+      "share_of_split": 0.0481,
+      "informative_rate": 0.796,
+      "labels": {
+        "informative": 398,
+        "not_informative": 102
+      },
+      "official_split_rows": {
+        "train": 384,
+        "valid": 58,
+        "test": 58
+      }
+    },
+    "hurricane_harvey": {
+      "split": "train",
+      "rows": 3157,
+      "share_of_split": 0.3036,
+      "informative_rate": 0.7146,
+      "labels": {
+        "informative": 2256,
+        "not_informative": 901
+      },
+      "official_split_rows": {
+        "train": 2351,
+        "valid": 413,
+        "test": 393
+      }
+    },
+    "hurricane_maria": {
+      "split": "train",
+      "rows": 3101,
+      "share_of_split": 0.2982,
+      "informative_rate": 0.5834,
+      "labels": {
+        "informative": 1809,
+        "not_informative": 1292
+      },
+      "official_split_rows": {
+        "train": 2374,
+        "valid": 368,
+        "test": 359
+      }
+    },
+    "hurricane_irma": {
+      "split": "train",
+      "rows": 2782,
+      "share_of_split": 0.2675,
+      "informative_rate": 0.7243,
+      "labels": {
+        "informative": 2015,
+        "not_informative": 767
+      },
+      "official_split_rows": {
+        "train": 2116,
+        "valid": 342,
+        "test": 324
+      }
+    },
+    "california_wildfires": {
+      "split": "valid",
+      "rows": 1195,
+      "share_of_split": 1.0,
+      "informative_rate": 0.7715,
+      "labels": {
+        "informative": 922,
+        "not_informative": 273
+      },
+      "official_split_rows": {
+        "train": 863,
+        "test": 179,
+        "valid": 153
+      }
+    },
+    "mexico_earthquake": {
+      "split": "test",
+      "rows": 1114,
+      "share_of_split": 1.0,
+      "informative_rate": 0.7208,
+      "labels": {
+        "informative": 803,
+        "not_informative": 311
+      },
+      "official_split_rows": {
+        "train": 839,
+        "valid": 148,
+        "test": 127
+      }
+    }
+  },
+  "overlap": {
+    "train_vs_valid": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 1,
+        "examples": [
+          "3e2b29d160758ae9b3d8aadc95c58043ef2e4e23bdb8329decada67a4fa18121"
+        ]
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "train_vs_test": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 1,
+        "examples": [
+          "2153666b5586e2144406e164ffe2c27dcaef594e62198dc16e57d15cc9d11176"
+        ]
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "valid_vs_test": {
+      "tweet_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image_id": {
+        "count": 0,
+        "examples": []
+      },
+      "image": {
+        "count": 0,
+        "examples": []
+      },
+      "image_sha256": {
+        "count": 0,
+        "examples": []
+      },
+      "text_norm": {
+        "count": 0,
+        "examples": []
+      }
+    }
+  },
+  "near_duplicates": {
+    "thresholds": {
+      "text_jaccard": 0.8,
+      "image_cosine": 0.95
+    },
+    "image_check": "done",
+    "warning": null,
+    "pairs": {
+      "train_vs_valid": {
+        "text_jaccard": {
+          "threshold": 0.8,
+          "rows_at_or_above": {
+            "0.7": 1,
+            "0.8": 1,
+            "0.9": 0
+          },
+          "same_label_rate_above_threshold": 1.0,
+          "top": [
+            {
+              "score": 0.8,
+              "valid": {
+                "tweet_id": "920695578308349953",
+                "image_id": "920695578308349953_0",
+                "label": "not_informative",
+                "text": "A tweet from: realDonaldTrump, via: Twitter for iPhone https://t.co/eft2AXnNs9 https://t.co/vqN0Kp20b2"
+              },
+              "train": {
+                "tweet_id": "930977832402079744",
+                "image_id": "930977832402079744_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "A tweet from: Scaramucci, via: Twitter for iPhone https://t.co/IAxmz35nTj https://t.co/gVsofbBiot"
+              }
+            },
+            {
+              "score": 0.5714,
+              "valid": {
+                "tweet_id": "922706505601814528",
+                "image_id": "922706505601814528_0",
+                "label": "informative",
+                "text": "Early morning reminder to do your part! #CaliforniaWildfires #California https://t.co/g19mOJi71M https://t.co/s1qsMUC9Yk"
+              },
+              "train": {
+                "tweet_id": "911957169813295107",
+                "image_id": "911957169813295107_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "Your mid morning reminder to do your part! #HurricaneMaria #MariaRecovery https://t.co/lIQJT9JvXn https://t.co/RZ7XsSt4nc"
+              }
+            },
+            {
+              "score": 0.5,
+              "valid": {
+                "tweet_id": "918273289197416448",
+                "image_id": "918273289197416448_0",
+                "label": "not_informative",
+                "text": "How You Can Help With the #California Fire Relief Efforts https://t.co/Yxc2ybxQph https://t.co/gSRBHfX8Bs"
+              },
+              "train": {
+                "tweet_id": "901826639310540801",
+                "image_id": "901826639310540801_0",
+                "label": "informative",
+                "event_name": "hurricane_harvey",
+                "text": "Here's how can you help with #Harvey disaster relief https://t.co/CndnSPTg9U https://t.co/RFikgSFfRv"
+              }
+            },
+            {
+              "score": 0.4615,
+              "valid": {
+                "tweet_id": "917848318595751936",
+                "image_id": "917848318595751936_0",
+                "label": "not_informative",
+                "text": "The California wildfires seen yesterday from space via @NASAEarthData. https://t.co/FdqTi7h6W4"
+              },
+              "train": {
+                "tweet_id": "921538910865494017",
+                "image_id": "921538910865494017_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "RT @NadiaChilmonik: Puerto Rico From the Space Station https://t.co/xavHjkpt9R via @NASA https://t.co/TZblQyMVhA"
+              }
+            },
+            {
+              "score": 0.4545,
+              "valid": {
+                "tweet_id": "917955722020900864",
+                "image_id": "917955722020900864_0",
+                "label": "informative",
+                "text": "California Wildfires: AT&amp;T response &amp; live updates https://t.co/x6vRAhZzgZ #attemployee https://t.co/R26fYuNXcE"
+              },
+              "train": {
+                "tweet_id": "909764245033758720",
+                "image_id": "909764245033758720_0",
+                "label": "informative",
+                "event_name": "hurricane_irma",
+                "text": "Hurricane Irma: Response &amp; live updates https://t.co/ITDJf87Wzt #attemployee https://t.co/1hRNKNyTzJ"
+              }
+            },
+            {
+              "score": 0.4375,
+              "valid": {
+                "tweet_id": "917856156059623424",
+                "image_id": "917856156059623424_0",
+                "label": "informative",
+                "text": "Latest Forecast for CA Wildfires From The Weather Channel iPhone App https://t.co/5Ds8wOoIBI https://t.co/7ipI1iS0mB"
+              },
+              "train": {
+                "tweet_id": "908103171444297729",
+                "image_id": "908103171444297729_0",
+                "label": "not_informative",
+                "event_name": "hurricane_harvey",
+                "text": "Farmer Overjoyed Animals Survived From The Weather Channel iPhone App https://t.co/8vgtT2k5Vd https://t.co/OCcTcR22sp"
+              }
+            },
+            {
+              "score": 0.4375,
+              "valid": {
+                "tweet_id": "920365004427354113",
+                "image_id": "920365004427354113_0",
+                "label": "informative",
+                "text": "Red Cross Responds to Deadly #Wildfires in #California #RedCrossProud https://t.co/xOO7YYVDj5 #RedCrosser https://t.co/Zzp5wyhiGr"
+              },
+              "train": {
+                "tweet_id": "905149849028448257",
+                "image_id": "905149849028448257_0",
+                "label": "informative",
+                "event_name": "hurricane_harvey",
+                "text": "Red Cross Responds to Harvey, Wildfires &amp; Threat of Hurricane Irma https://t.co/RN5Cxa4d1O #RedCrosser https://t.co/bRQidbaEdr"
+              }
+            },
+            {
+              "score": 0.4286,
+              "valid": {
+                "tweet_id": "921058369170964480",
+                "image_id": "921058369170964480_0",
+                "label": "not_informative",
+                "text": "IRS announces California wildfire tax relief @Novogradac #TaxCreditTuesday https://t.co/fmt24DCaf9 https://t.co/pr6YWE69O2"
+              },
+              "train": {
+                "tweet_id": "905519491576209408",
+                "image_id": "905519491576209408_0",
+                "label": "informative",
+                "event_name": "hurricane_harvey",
+                "text": "RT @Forbes: IRS announces tax relief for people affected by Harvey https://t.co/wQAv7GN2bS https://t.co/jVKp4BVEgq"
+              }
+            },
+            {
+              "score": 0.4286,
+              "valid": {
+                "tweet_id": "919730738060255232",
+                "image_id": "919730738060255232_0",
+                "label": "informative",
+                "text": "Devastation of #California's Tubbs #Fire seen from above: https://t.co/RP97Jj3sFi, https://t.co/QxCYZswDbz https://t.co/vtrYlN4J3o"
+              },
+              "train": {
+                "tweet_id": "917782348107796480",
+                "image_id": "917782348107796480_0",
+                "label": "informative",
+                "event_name": "hurricane_maria",
+                "text": "RT @PuertoRicoPUR: Full scope of Puerto Rico's devastation seen from above https://t.co/0WgFGn4Mar https://t.co/jusTYb7Klm"
+              }
+            },
+            {
+              "score": 0.4286,
+              "valid": {
+                "tweet_id": "918319346945949696",
+                "image_id": "918319346945949696_0",
+                "label": "informative",
+                "text": "California Is On Fire. Here's How You Can Help. https://t.co/Q8cm6Z6Kdj https://t.co/SVMwPWOeoR"
+              },
+              "train": {
+                "tweet_id": "901826639310540801",
+                "image_id": "901826639310540801_0",
+                "label": "informative",
+                "event_name": "hurricane_harvey",
+                "text": "Here's how can you help with #Harvey disaster relief https://t.co/CndnSPTg9U https://t.co/RFikgSFfRv"
+              }
+            }
+          ]
+        },
+        "image_cosine": {
+          "threshold": 0.95,
+          "rows_at_or_above": {
+            "0.9": 43,
+            "0.95": 24,
+            "0.98": 7
+          },
+          "same_label_rate_above_threshold": 0.625,
+          "top": [
+            {
+              "score": 1.0,
+              "valid": {
+                "tweet_id": "920475110062125056",
+                "image_id": "920475110062125056_0",
+                "label": "not_informative",
+                "text": "#Video #News via #CNN: A rare view inside a California wildfire | https://t.co/9gpNG0Wp2N https://t.co/KZt4oaGPi2"
+              },
+              "train": {
+                "tweet_id": "921412505024585728",
+                "image_id": "921412505024585728_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "#Video #News via #CNN: Puerto Rico a month later is 'post-apocalyptic' | https://t.co/tJGhay1oYi https://t.co/SPFmtC5myD"
+              }
+            },
+            {
+              "score": 1.0,
+              "valid": {
+                "tweet_id": "920233746313465856",
+                "image_id": "920233746313465856_0",
+                "label": "not_informative",
+                "text": "Insurance payouts may not cover all wildfire damage for California wineries https://t.co/LkNueUPf0Z"
+              },
+              "train": {
+                "tweet_id": "921412505024585728",
+                "image_id": "921412505024585728_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "#Video #News via #CNN: Puerto Rico a month later is 'post-apocalyptic' | https://t.co/tJGhay1oYi https://t.co/SPFmtC5myD"
+              }
+            },
+            {
+              "score": 0.9974,
+              "valid": {
+                "tweet_id": "918273289197416448",
+                "image_id": "918273289197416448_0",
+                "label": "not_informative",
+                "text": "How You Can Help With the #California Fire Relief Efforts https://t.co/Yxc2ybxQph https://t.co/gSRBHfX8Bs"
+              },
+              "train": {
+                "tweet_id": "910220719904063488",
+                "image_id": "910220719904063488_0",
+                "label": "informative",
+                "event_name": "hurricane_irma",
+                "text": "Responding to Hurricane Irma \u2013 USAID/OFDA \u2013 Medium https://t.co/uwSAE3ppjs https://t.co/nEhujTXd1o"
+              }
+            },
+            {
+              "score": 0.9856,
+              "valid": {
+                "tweet_id": "922132850165497856",
+                "image_id": "922132850165497856_0",
+                "label": "not_informative",
+                "text": "FedEx Customers: recent hazardous conditions have subsided in California due to wildfires https://t.co/jsTKcbhZSJ"
+              },
+              "train": {
+                "tweet_id": "930804684155219968",
+                "image_id": "930804684155219968_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Photo-op rejected, hasbarah talking point reinforced https://t.co/xVaELxNJLa https://t.co/7xc4cy67JO"
+              }
+            },
+            {
+              "score": 0.9841,
+              "valid": {
+                "tweet_id": "917865131182297088",
+                "image_id": "917865131182297088_0",
+                "label": "informative",
+                "text": "PELOSI wants the disaster relief package updated to include aid to California victims of the wildfires. https://t.co/NdDf0CvC0l"
+              },
+              "train": {
+                "tweet_id": "877579878660534272",
+                "image_id": "877579878660534272_0",
+                "label": "not_informative",
+                "event_name": "srilanka_floods",
+                "text": "I'm grateful for the service of @NYCDDC Commissioner @feniosky Pe\u00c3\u00b1a-Mora over the past few years. https://t.co/gn1QAc2Rbq"
+              }
+            },
+            {
+              "score": 0.9839,
+              "valid": {
+                "tweet_id": "919587079335628800",
+                "image_id": "919587079335628800_0",
+                "label": "informative",
+                "text": "Inbox: GOVERNOR CUOMO DISPATCHES NEW YORK FIREFIGHTING TEAM TO ASSIST IN BATTLE AGAINST CALIFORNIA WILDFIRES https://t.co/HoN7dsL7xt"
+              },
+              "train": {
+                "tweet_id": "912310862270144512",
+                "image_id": "912310862270144512_0",
+                "label": "informative",
+                "event_name": "hurricane_maria",
+                "text": "RT @AsteadWH: Inbox: Officials in Puerto Rico confirm six Hurricane Maria-related fatalities so far. https://t.co/crgGq2y5gT"
+              }
+            },
+            {
+              "score": 0.9821,
+              "valid": {
+                "tweet_id": "921705168885944320",
+                "image_id": "921705168885944320_0",
+                "label": "not_informative",
+                "text": "Fascinating: trying to use the smallest clues to learn how the California fires started. https://t.co/ge9W5dTNTK https://t.co/RQ2sBORq4d"
+              },
+              "train": {
+                "tweet_id": "910161646886244353",
+                "image_id": "910161646886244353_0",
+                "label": "not_informative",
+                "event_name": "hurricane_irma",
+                "text": "Some great writing on the reality #Florida needs to face :: @nytimes @LizetteNYT https://t.co/idrdtP8lrS https://t.co/GPHMRgOdfV"
+              }
+            },
+            {
+              "score": 0.9763,
+              "valid": {
+                "tweet_id": "919924725790400512",
+                "image_id": "919924725790400512_0",
+                "label": "not_informative",
+                "text": "this is a good sensible op-ed, with one paragraph that really stands out https://t.co/FLmbCFzMyg https://t.co/ROiaf563XB"
+              },
+              "train": {
+                "tweet_id": "905621904505139200",
+                "image_id": "905621904505139200_0",
+                "label": "not_informative",
+                "event_name": "hurricane_harvey",
+                "text": "The fiscally responsible hurricane response Republicans won't talk about https://t.co/uuuYw62Ogh https://t.co/XpJ5MOVamO"
+              }
+            },
+            {
+              "score": 0.9749,
+              "valid": {
+                "tweet_id": "920699752391610384",
+                "image_id": "920699752391610384_0",
+                "label": "not_informative",
+                "text": "California wildfires: Is PG&amp;E, the US' largest private #utility, villain or scapegoat? #energy https://t.co/CycesKoUbT"
+              },
+              "train": {
+                "tweet_id": "910676490890625025",
+                "image_id": "910676490890625025_0",
+                "label": "informative",
+                "event_name": "hurricane_maria",
+                "text": "4 to 6 months without power in Puerto Rico. And next week they\u00e2\u20ac\u2122ll lose their healthcare too. https://t.co/jyy52VBNVI https://t.co/gH02BbuS"
+              }
+            },
+            {
+              "score": 0.9735,
+              "valid": {
+                "tweet_id": "922526457393504257",
+                "image_id": "922526457393504257_0",
+                "label": "informative",
+                "text": "Fire loss total surges to 8,400 structures in Northern California https://t.co/wK3Ro83wl8 https://t.co/yQidUNDlye"
+              },
+              "train": {
+                "tweet_id": "931281225096089600",
+                "image_id": "931281225096089600_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Sweet Moment Little Kid Helps His Friend Get Food After Devastating Earthquake https://t.co/As5wRC0OSO https://t.co/49fT6CkEHH"
+              }
+            }
+          ]
+        }
+      },
+      "train_vs_test": {
+        "text_jaccard": {
+          "threshold": 0.8,
+          "rows_at_or_above": {
+            "0.7": 1,
+            "0.8": 1,
+            "0.9": 0
+          },
+          "same_label_rate_above_threshold": 1.0,
+          "top": [
+            {
+              "score": 0.8,
+              "test": {
+                "tweet_id": "910541591496011776",
+                "image_id": "910541591496011776_0",
+                "label": "not_informative",
+                "text": "A tweet from: POTUS, via: Twitter for iPhone https://t.co/UvjZ4MptIH https://t.co/CWx8yrt6sw"
+              },
+              "train": {
+                "tweet_id": "930977832402079744",
+                "image_id": "930977832402079744_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "A tweet from: Scaramucci, via: Twitter for iPhone https://t.co/IAxmz35nTj https://t.co/gVsofbBiot"
+              }
+            },
+            {
+              "score": 0.625,
+              "test": {
+                "tweet_id": "910584472176754688",
+                "image_id": "910584472176754688_0",
+                "label": "informative",
+                "text": "RT @SkyNewsAust: Hundreds dead in Mexico earthquake https://t.co/RiZkxot02D https://t.co/ra2ajVO8Ys"
+              },
+              "train": {
+                "tweet_id": "930064023101591552",
+                "image_id": "930064023101591552_0",
+                "label": "informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Hundreds dead in Iran #earthquake https://t.co/FxhNqNt8qK"
+              }
+            },
+            {
+              "score": 0.5833,
+              "test": {
+                "tweet_id": "910541703521685505",
+                "image_id": "910541703521685505_0",
+                "label": "not_informative",
+                "text": "New activation [#EMSR244]: Earthquake in Central Mexico https://t.co/3lcYxNNh4f #Copernicus #Earthquake #EUCivPro https://t.co/7VjkOPOda0"
+              },
+              "train": {
+                "tweet_id": "930072924752670720",
+                "image_id": "930072924752670720_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "New activation [#EMSR256]: Earthquake in Iraq https://t.co/0xHPjz0OJv #Copernicus #Earthquake #EUCivPro https://t.co/fxHl27wJGy"
+              }
+            },
+            {
+              "score": 0.5789,
+              "test": {
+                "tweet_id": "910619921452818433",
+                "image_id": "910619921452818433_0",
+                "label": "informative",
+                "text": "#Earthquake (#sismo) possibly felt 2 min ago in Estado De Mexico, #Mexico. Felt it? See https://t.co/wPtMW5ND1t https://t.co/iEtAXjtnAN"
+              },
+              "train": {
+                "tweet_id": "930068475984392192",
+                "image_id": "930068475984392192_0",
+                "label": "informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "RT @LastQuake: #Earthquake (#\u0632\u0644\u0632\u0644\u0647) possibly felt 2 min ago in Northern Iran. Felt it? See https://t.co/wPtMW5ND1t https://t.co/CMwGBaGqdZ"
+              }
+            },
+            {
+              "score": 0.5333,
+              "test": {
+                "tweet_id": "910523364154003456",
+                "image_id": "910523364154003456_0",
+                "label": "not_informative",
+                "text": "RT @FCBarcelona: Our solidarity with the victims of the earthquake in Mexico https://t.co/4R52KTn7CB"
+              },
+              "train": {
+                "tweet_id": "930952369461964800",
+                "image_id": "930952369461964800_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "In solidarity with the victims of the Iran/Iraq earthquake \u1f5a4#NewProfilePic https://t.co/oYtrzDdYIM"
+              }
+            },
+            {
+              "score": 0.5,
+              "test": {
+                "tweet_id": "911939556605390848",
+                "image_id": "911939556605390848_0",
+                "label": "not_informative",
+                "text": "1 scene of SENTINEL ingested to HDDS for event 201709_Earthquake_MEX #mexicoearthquake https://t.co/TvCiltwtt9 https://t.co/SAd9hkbh1p"
+              },
+              "train": {
+                "tweet_id": "909402859011235845",
+                "image_id": "909402859011235845_0",
+                "label": "not_informative",
+                "event_name": "hurricane_irma",
+                "text": "6 scenes of SENTINEL ingested to HDDS for event 201709_Hurricane_Irma #Irma #Hurricane https://t.co/G4TIpD42Fe https://t.co/f78qB3X434"
+              }
+            },
+            {
+              "score": 0.5,
+              "test": {
+                "tweet_id": "912340425566023680",
+                "image_id": "912340425566023680_0",
+                "label": "informative",
+                "text": "In Mexico, Adventists assist in aftermath of latest earthquake. https://t.co/oK1PB0XCJk https://t.co/0yYfOHygeG"
+              },
+              "train": {
+                "tweet_id": "930346728171167745",
+                "image_id": "930346728171167745_0",
+                "label": "informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Aftermath of earthquake in Darbandikhan https://t.co/nq4Qini7Dk https://t.co/GCN8BXfQxe"
+              }
+            },
+            {
+              "score": 0.4667,
+              "test": {
+                "tweet_id": "910549293437726720",
+                "image_id": "910549293437726720_0",
+                "label": "informative",
+                "text": "Here's how you can help Mexico earthquake victimshttp://for.tn/2xeZ3MM by #FortuneMagazine https://t.co/32GvOBVF7R"
+              },
+              "train": {
+                "tweet_id": "911869898703474689",
+                "image_id": "911869898703474689_0",
+                "label": "informative",
+                "event_name": "hurricane_maria",
+                "text": "Here\u2019s How You Can Help People Affected By Hurricane\u00a0Maria https://t.co/Yg4QLXvzx0 https://t.co/HFiFpy8mTU"
+              }
+            },
+            {
+              "score": 0.4615,
+              "test": {
+                "tweet_id": "910576475895664640",
+                "image_id": "910576475895664640_0",
+                "label": "informative",
+                "text": "Rescue efforts underway after second deadly Mexico earthquake https://t.co/C9y2aHyGh0 https://t.co/22EbR3bEh7"
+              },
+              "train": {
+                "tweet_id": "930038058916777984",
+                "image_id": "930038058916777984_0",
+                "label": "informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Rescue, Relief Efforts Underway in Iran after Big Earthquake #Iran https://t.co/F0QKEOxZSL"
+              }
+            },
+            {
+              "score": 0.4615,
+              "test": {
+                "tweet_id": "910549741196513280",
+                "image_id": "910549741196513280_0",
+                "label": "informative",
+                "text": "RT @channelstv: 21 Schoolchildren, Over 200 Others Killed In Mexico Earthquake. https://t.co/O2vpFzd1My https://t.co/RelIUjVkHf"
+              },
+              "train": {
+                "tweet_id": "929992374293495808",
+                "image_id": "929992374293495808_0",
+                "label": "informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Over 200 killed in Iran-Iraqi\u00a0earthquake https://t.co/r53O8nKXOq https://t.co/RHz9pYrG9f"
+              }
+            }
+          ]
+        },
+        "image_cosine": {
+          "threshold": 0.95,
+          "rows_at_or_above": {
+            "0.9": 60,
+            "0.95": 37,
+            "0.98": 17
+          },
+          "same_label_rate_above_threshold": 0.7027,
+          "top": [
+            {
+              "score": 1.0,
+              "test": {
+                "tweet_id": "912178875160870912",
+                "image_id": "912178875160870912_0",
+                "label": "not_informative",
+                "text": "USGS:M 4.3 - 62km S of San Francisco del Mar, Mexico https://t.co/zxLS9k26MZ #earthquake https://t.co/pcYrN4D0Np"
+              },
+              "train": {
+                "tweet_id": "930232593403985920",
+                "image_id": "930232593403985920_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "USGS:M 4.1 - 33km E of Al Miqdadiyah, Iraq https://t.co/jfTdk5VAWQ #earthquake https://t.co/UfJm4MU5BY"
+              }
+            },
+            {
+              "score": 1.0,
+              "test": {
+                "tweet_id": "911790457864237056",
+                "image_id": "911790457864237056_0",
+                "label": "not_informative",
+                "text": "RT @seismicupdate: USGS:M 4.1 - 51km WSW of Paredon, Mexico https://t.co/TI9Zqddj03 #earthquake https://t.co/7daCiCQvf3"
+              },
+              "train": {
+                "tweet_id": "930232593403985920",
+                "image_id": "930232593403985920_0",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "USGS:M 4.1 - 33km E of Al Miqdadiyah, Iraq https://t.co/jfTdk5VAWQ #earthquake https://t.co/UfJm4MU5BY"
+              }
+            },
+            {
+              "score": 0.9973,
+              "test": {
+                "tweet_id": "910523397448314882",
+                "image_id": "910523397448314882_0",
+                "label": "not_informative",
+                "text": "Obama\u00e2\u20ac\u2122s Response To The Earthquake In #MexicoCity Is What A Real #President #SoundsLike... https://t.co/5EFdMNUgWS https://t.co/ITx4uVwgxf"
+              },
+              "train": {
+                "tweet_id": "923241368977371136",
+                "image_id": "923241368977371136_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "Puerto Rico Contract Awarded In Ryan Zinke's Hometown; Mayor Of San Juan Responds https://t.co/1UJV9cJMXp https://t.co/aafsu0opmd"
+              }
+            },
+            {
+              "score": 0.9902,
+              "test": {
+                "tweet_id": "912382620234903554",
+                "image_id": "912382620234903554_0",
+                "label": "not_informative",
+                "text": "Just when I thought I couldn't love @AnselElgort more. #LoveArmyMexico #MexicoEarthquake #MexicoEarthquakeRelief https://t.co/TwOjL6fucB"
+              },
+              "train": {
+                "tweet_id": "912465217690456064",
+                "image_id": "912465217690456064_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "@NateSilver538 Nope. Not obvious. https://t.co/Sldiv9XTL7 https://t.co/xV1zuuuaHK"
+              }
+            },
+            {
+              "score": 0.9897,
+              "test": {
+                "tweet_id": "914428444439646210",
+                "image_id": "914428444439646210_0",
+                "label": "not_informative",
+                "text": "Got a totally inappropriate response for my complaint about the Mexico earthquake coverage. Seriously, @BBCWorld! https://t.co/aJeSRkXrRU"
+              },
+              "train": {
+                "tweet_id": "909447760386117632",
+                "image_id": "909447760386117632_0",
+                "label": "not_informative",
+                "event_name": "hurricane_irma",
+                "text": "#FLP #florida #power #utility #lobbied so that residents w #solar have 2 b grid reliant cant use their own solar wh\u201a\u00c4\u00b6 https://t.co/zzEdj5x9"
+              }
+            },
+            {
+              "score": 0.9881,
+              "test": {
+                "tweet_id": "910586702120443904",
+                "image_id": "910586702120443904_0",
+                "label": "not_informative",
+                "text": "@AngryJoeShow Joes can you help us with a RT Mexico's Earthquake https://t.co/OkdDCgSGFm"
+              },
+              "train": {
+                "tweet_id": "909447760386117632",
+                "image_id": "909447760386117632_0",
+                "label": "not_informative",
+                "event_name": "hurricane_irma",
+                "text": "#FLP #florida #power #utility #lobbied so that residents w #solar have 2 b grid reliant cant use their own solar wh\u201a\u00c4\u00b6 https://t.co/zzEdj5x9"
+              }
+            },
+            {
+              "score": 0.9881,
+              "test": {
+                "tweet_id": "910584722778071040",
+                "image_id": "910584722778071040_0",
+                "label": "not_informative",
+                "text": "@Linkara19 Can I get a RT for Mexico's Earthquake please https://t.co/3UJhU65lpt"
+              },
+              "train": {
+                "tweet_id": "909447760386117632",
+                "image_id": "909447760386117632_0",
+                "label": "not_informative",
+                "event_name": "hurricane_irma",
+                "text": "#FLP #florida #power #utility #lobbied so that residents w #solar have 2 b grid reliant cant use their own solar wh\u201a\u00c4\u00b6 https://t.co/zzEdj5x9"
+              }
+            },
+            {
+              "score": 0.9856,
+              "test": {
+                "tweet_id": "910550433550057473",
+                "image_id": "910550433550057473_0",
+                "label": "informative",
+                "text": "@CartiaMallan #askCartia for help!!! Pls RT Mexico is in need after the earthquake https://t.co/2tQu4eYFHH"
+              },
+              "train": {
+                "tweet_id": "930693871239073795",
+                "image_id": "930693871239073795_1",
+                "label": "not_informative",
+                "event_name": "iraq_iran_earthquake",
+                "text": "Situation update on Sunday's #EarthquakeIraq from @OCHAIraq https://t.co/9gsBFJGVUk https://t.co/ZO3BFsRF3t"
+              }
+            },
+            {
+              "score": 0.9847,
+              "test": {
+                "tweet_id": "910632006144352256",
+                "image_id": "910632006144352256_0",
+                "label": "informative",
+                "text": "Mexico: Strong earthquake topples buildings, killing scoresA strong earthquake has struck central Mexico, killing.. https://t.co/Ox4PRGTYeu"
+              },
+              "train": {
+                "tweet_id": "904464166953594881",
+                "image_id": "904464166953594881_0",
+                "label": "not_informative",
+                "event_name": "hurricane_harvey",
+                "text": "RT @MaJoad60410: @RepKinzinger PEOPLE I GIVE you the \"\"WALL\" #Harvey , Adam approved: https://t.co/JbTbjfpGFQ"
+              }
+            },
+            {
+              "score": 0.9837,
+              "test": {
+                "tweet_id": "910548969184428033",
+                "image_id": "910548969184428033_0",
+                "label": "not_informative",
+                "text": "RT @MajestyMagazine: A message from the Queen to the President of Mexico following the recent earthquake. https://t.co/7mNCr2Hyob"
+              },
+              "train": {
+                "tweet_id": "915246179167780864",
+                "image_id": "915246179167780864_0",
+                "label": "not_informative",
+                "event_name": "hurricane_maria",
+                "text": "Carmen Yulin Cruz told she could not speak https://t.co/MlyWWhsGHY https://t.co/tzI8UsxPHq"
+              }
+            }
+          ]
+        }
+      },
+      "valid_vs_test": {
+        "text_jaccard": {
+          "threshold": 0.8,
+          "rows_at_or_above": {
+            "0.7": 1,
+            "0.8": 1,
+            "0.9": 0
+          },
+          "same_label_rate_above_threshold": 1.0,
+          "top": [
+            {
+              "score": 0.8,
+              "test": {
+                "tweet_id": "910541591496011776",
+                "image_id": "910541591496011776_0",
+                "label": "not_informative",
+                "text": "A tweet from: POTUS, via: Twitter for iPhone https://t.co/UvjZ4MptIH https://t.co/CWx8yrt6sw"
+              },
+              "valid": {
+                "tweet_id": "920695578308349953",
+                "image_id": "920695578308349953_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "A tweet from: realDonaldTrump, via: Twitter for iPhone https://t.co/eft2AXnNs9 https://t.co/vqN0Kp20b2"
+              }
+            },
+            {
+              "score": 0.4348,
+              "test": {
+                "tweet_id": "910554434207436801",
+                "image_id": "910554434207436801_0",
+                "label": "informative",
+                "text": "I think Event: Earthquake has occurred in Mexico Wed Sep 20 12:17:12 2017 CDT https://t.co/XZckMarScZ"
+              },
+              "valid": {
+                "tweet_id": "917803185317859329",
+                "image_id": "917803185317859329_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "I think Event: Wildfire has occurred in California Tue Oct 10 12:25:03 2017 CDT https://t.co/zAy18tH5mj"
+              }
+            },
+            {
+              "score": 0.4118,
+              "test": {
+                "tweet_id": "912058088542359552",
+                "image_id": "912058088542359552_0",
+                "label": "not_informative",
+                "text": "Grand Chandelier Rocked By Earthquake From The Weather Channel iPhone App https://t.co/s6tqpNW3j5 https://t.co/eCxTP9veJ8"
+              },
+              "valid": {
+                "tweet_id": "917856156059623424",
+                "image_id": "917856156059623424_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Latest Forecast for CA Wildfires From The Weather Channel iPhone App https://t.co/5Ds8wOoIBI https://t.co/7ipI1iS0mB"
+              }
+            },
+            {
+              "score": 0.4,
+              "test": {
+                "tweet_id": "910549293437726720",
+                "image_id": "910549293437726720_0",
+                "label": "informative",
+                "text": "Here's how you can help Mexico earthquake victimshttp://for.tn/2xeZ3MM by #FortuneMagazine https://t.co/32GvOBVF7R"
+              },
+              "valid": {
+                "tweet_id": "918319346945949696",
+                "image_id": "918319346945949696_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "California Is On Fire. Here's How You Can Help. https://t.co/Q8cm6Z6Kdj https://t.co/SVMwPWOeoR"
+              }
+            },
+            {
+              "score": 0.3684,
+              "test": {
+                "tweet_id": "910524557483798529",
+                "image_id": "910524557483798529_0",
+                "label": "informative",
+                "text": "RT @BIUK: This drone footage shows the devastation caused by the 7.1 magnitude earthquake in Mexico. https://t.co/zI9IbOXFPE"
+              },
+              "valid": {
+                "tweet_id": "918020878633332736",
+                "image_id": "918020878633332736_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Drone footage shows devastation caused by California fire \u00e2\u20ac\u201c video https://t.co/Yq9G1ozCLe https://t.co/oPkgYwU4x3"
+              }
+            },
+            {
+              "score": 0.3684,
+              "test": {
+                "tweet_id": "911633133329625090",
+                "image_id": "911633133329625090_0",
+                "label": "informative",
+                "text": "Strong New Earthquake Shakes Southern Mexico \u00e2\u20ac\u201c NBC 7 San\u00c2 Diego https://t.co/QXE6fWDPVx https://t.co/yiYEtRAk3M"
+              },
+              "valid": {
+                "tweet_id": "922915671347945472",
+                "image_id": "922915671347945472_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Fire Jumps Southern California Highway in Rancho Cucamonga \u00e2\u20ac\u201c NBC 7 San\u00c2 Diego https://t.co/aadLFHAZpk https://t.co/uHrfiz0oTW"
+              }
+            },
+            {
+              "score": 0.3571,
+              "test": {
+                "tweet_id": "912379955257810944",
+                "image_id": "912379955257810944_0",
+                "label": "informative",
+                "text": "Crews keep searching for victims of Mexico earthquake https://t.co/s9A2JF68z8 #sandiego https://t.co/Q5VWs1qhJB"
+              },
+              "valid": {
+                "tweet_id": "919562538353795076",
+                "image_id": "919562538353795076_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Crews sift ruins for traces of wildfire victims https://t.co/a3vk0oGfON https://t.co/Y4OkSSHqAj"
+              }
+            },
+            {
+              "score": 0.3529,
+              "test": {
+                "tweet_id": "911654962916143104",
+                "image_id": "911654962916143104_0",
+                "label": "informative",
+                "text": "Photos Show Destruction And Scramble For Survivors After Deadly Mexico Earthquake https://t.co/wMCMRG6ByL https://t.co/g4oxTE5IDp"
+              },
+              "valid": {
+                "tweet_id": "917837517562445824",
+                "image_id": "917837517562445824_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Before and after photos show destruction caused by California wildfires https://t.co/yU5cdS35xC https://t.co/SBToH6Fesq"
+              }
+            },
+            {
+              "score": 0.3478,
+              "test": {
+                "tweet_id": "911760863979278336",
+                "image_id": "911760863979278336_0",
+                "label": "not_informative",
+                "text": "Click HERE\u00e2\u2013\u00b6\u00ef\u00b8\u008fhttps://t.co/admNnMr7tb #EU #News #EuropeUnion \u00e2\u017e\u00a1\u00ef\u00b8\u008fMexico hit by a new 6.1-magnitude earthquake https://t.co/gERh0F1Wza"
+              },
+              "valid": {
+                "tweet_id": "918394689107226624",
+                "image_id": "918394689107226624_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Click HERE\u00e2\u2013\u00b6\u00ef\u00b8\u008fhttps://t.co/TmuGDqOX3C #EU #News #EuropeUnion \u00e2\u017e\u00a1\u00ef\u00b8\u008fIn pictures: California wine country wildfires https://t.co/U1CAFlBMqv"
+              }
+            },
+            {
+              "score": 0.3333,
+              "test": {
+                "tweet_id": "910640199272747008",
+                "image_id": "910640199272747008_0",
+                "label": "not_informative",
+                "text": "Map of #2017PueblaMexicoEarthquake https://t.co/aQaxyH0eGh https://t.co/QG6WVPzKZe"
+              },
+              "valid": {
+                "tweet_id": "917825135884738560",
+                "image_id": "917825135884738560_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "Map of #winecountryfire spread across Northern California. https://t.co/9dHUQk76ix https://t.co/9cmhC3brpC"
+              }
+            }
+          ]
+        },
+        "image_cosine": {
+          "threshold": 0.95,
+          "rows_at_or_above": {
+            "0.9": 46,
+            "0.95": 23,
+            "0.98": 3
+          },
+          "same_label_rate_above_threshold": 0.6522,
+          "top": [
+            {
+              "score": 0.9953,
+              "test": {
+                "tweet_id": "910523397448314882",
+                "image_id": "910523397448314882_0",
+                "label": "not_informative",
+                "text": "Obama\u00e2\u20ac\u2122s Response To The Earthquake In #MexicoCity Is What A Real #President #SoundsLike... https://t.co/5EFdMNUgWS https://t.co/ITx4uVwgxf"
+              },
+              "valid": {
+                "tweet_id": "918273289197416448",
+                "image_id": "918273289197416448_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "How You Can Help With the #California Fire Relief Efforts https://t.co/Yxc2ybxQph https://t.co/gSRBHfX8Bs"
+              }
+            },
+            {
+              "score": 0.9833,
+              "test": {
+                "tweet_id": "910632006144352256",
+                "image_id": "910632006144352256_0",
+                "label": "informative",
+                "text": "Mexico: Strong earthquake topples buildings, killing scoresA strong earthquake has struck central Mexico, killing.. https://t.co/Ox4PRGTYeu"
+              },
+              "valid": {
+                "tweet_id": "917865131182297088",
+                "image_id": "917865131182297088_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "PELOSI wants the disaster relief package updated to include aid to California victims of the wildfires. https://t.co/NdDf0CvC0l"
+              }
+            },
+            {
+              "score": 0.9827,
+              "test": {
+                "tweet_id": "914428444439646210",
+                "image_id": "914428444439646210_0",
+                "label": "not_informative",
+                "text": "Got a totally inappropriate response for my complaint about the Mexico earthquake coverage. Seriously, @BBCWorld! https://t.co/aJeSRkXrRU"
+              },
+              "valid": {
+                "tweet_id": "922132850165497856",
+                "image_id": "922132850165497856_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "FedEx Customers: recent hazardous conditions have subsided in California due to wildfires https://t.co/jsTKcbhZSJ"
+              }
+            },
+            {
+              "score": 0.9798,
+              "test": {
+                "tweet_id": "912382620234903554",
+                "image_id": "912382620234903554_0",
+                "label": "not_informative",
+                "text": "Just when I thought I couldn't love @AnselElgort more. #LoveArmyMexico #MexicoEarthquake #MexicoEarthquakeRelief https://t.co/TwOjL6fucB"
+              },
+              "valid": {
+                "tweet_id": "917865131182297088",
+                "image_id": "917865131182297088_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "PELOSI wants the disaster relief package updated to include aid to California victims of the wildfires. https://t.co/NdDf0CvC0l"
+              }
+            },
+            {
+              "score": 0.9784,
+              "test": {
+                "tweet_id": "910586702120443904",
+                "image_id": "910586702120443904_0",
+                "label": "not_informative",
+                "text": "@AngryJoeShow Joes can you help us with a RT Mexico's Earthquake https://t.co/OkdDCgSGFm"
+              },
+              "valid": {
+                "tweet_id": "917865131182297088",
+                "image_id": "917865131182297088_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "PELOSI wants the disaster relief package updated to include aid to California victims of the wildfires. https://t.co/NdDf0CvC0l"
+              }
+            },
+            {
+              "score": 0.9784,
+              "test": {
+                "tweet_id": "910584722778071040",
+                "image_id": "910584722778071040_0",
+                "label": "not_informative",
+                "text": "@Linkara19 Can I get a RT for Mexico's Earthquake please https://t.co/3UJhU65lpt"
+              },
+              "valid": {
+                "tweet_id": "917865131182297088",
+                "image_id": "917865131182297088_0",
+                "label": "informative",
+                "event_name": "california_wildfires",
+                "text": "PELOSI wants the disaster relief package updated to include aid to California victims of the wildfires. https://t.co/NdDf0CvC0l"
+              }
+            },
+            {
+              "score": 0.9737,
+              "test": {
+                "tweet_id": "910553259881975808",
+                "image_id": "910553259881975808_0",
+                "label": "not_informative",
+                "text": "RT @darthregens: \u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f\u00e2\u20ac\u00bc\u00ef\u00b8\u008f For all of those concerned about the earthquake in Mexico, YOU CAN HELP TOO. htt"
+              },
+              "valid": {
+                "tweet_id": "921123756919095296",
+                "image_id": "921123756919095296_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "A note from @CMSGov on resources available to fire survivors in California: https://t.co/Emi7czQ1PE"
+              }
+            },
+            {
+              "score": 0.9736,
+              "test": {
+                "tweet_id": "912004612223324161",
+                "image_id": "912004612223324161_0",
+                "label": "not_informative",
+                "text": "RT @spatargo: Friends from outside of Mexico please help by donating to @topos #mexicoearthquake https://t.co/vt2zrwY08X"
+              },
+              "valid": {
+                "tweet_id": "921705168885944320",
+                "image_id": "921705168885944320_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "Fascinating: trying to use the smallest clues to learn how the California fires started. https://t.co/ge9W5dTNTK https://t.co/RQ2sBORq4d"
+              }
+            },
+            {
+              "score": 0.9724,
+              "test": {
+                "tweet_id": "910533037212893185",
+                "image_id": "910533037212893185_2",
+                "label": "not_informative",
+                "text": "RT @JinesHatesYou: Juice=Juice sending love to Mexico after big earthquake. \u00e2\u009d\u00a4#JJ_worldtour #Mexico #FuerzaMexico https://t.co/Rbc2gZZp1S"
+              },
+              "valid": {
+                "tweet_id": "922132850165497856",
+                "image_id": "922132850165497856_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "FedEx Customers: recent hazardous conditions have subsided in California due to wildfires https://t.co/jsTKcbhZSJ"
+              }
+            },
+            {
+              "score": 0.9704,
+              "test": {
+                "tweet_id": "910533037212893185",
+                "image_id": "910533037212893185_1",
+                "label": "not_informative",
+                "text": "RT @JinesHatesYou: Juice=Juice sending love to Mexico after big earthquake. \u00e2\u009d\u00a4#JJ_worldtour #Mexico #FuerzaMexico https://t.co/Rbc2gZZp1S"
+              },
+              "valid": {
+                "tweet_id": "922132850165497856",
+                "image_id": "922132850165497856_0",
+                "label": "not_informative",
+                "event_name": "california_wildfires",
+                "text": "FedEx Customers: recent hazardous conditions have subsided in California due to wildfires https://t.co/jsTKcbhZSJ"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "flagged_rows": {
+      "valid": 25,
+      "test": 38
+    }
+  }
+}

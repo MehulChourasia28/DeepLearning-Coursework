@@ -1,0 +1,21 @@
+{
+  "feature_cache": {
+    "files": 1,
+    "1x_MB": 29.43224,
+    "10x_MB": 294.3224,
+    "100x_MB": 2943.224
+  },
+  "predictions": {
+    "files": 52,
+    "1x_MB": 18.375689,
+    "10x_MB": 183.75689,
+    "100x_MB": 1837.5689
+  },
+  "checkpoints": {
+    "files": 27,
+    "1x_MB": 102.31016,
+    "10x_MB": 102.31016,
+    "100x_MB": 102.31016
+  },
+  "note": "The feature cache and predictions grow with the number of examples. Checkpoints are fixed per run except the embedding table, which grows sub-linearly with vocabulary size."
+}

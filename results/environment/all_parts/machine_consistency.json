@@ -1,5 +1,5 @@
 {
-  "runs": 99,
+  "runs": 152,
   "distinct_values": {
     "hostname": [
       "bumblebee.cs.ucl.ac.uk"
@@ -68,6 +68,7 @@
       "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10"
     ],
     "git_commit": [
+      "3051726f23ceae4dc8d8f4c22c95576bad2a5f98",
       "408ead25bfc30bc175b98e36f62d142c366c1db7",
       "ffbffe387654ca2fe5c9c80b87a67eb0a99cdd32"
     ],
@@ -87,6 +88,7 @@
   "fields_with_more_than_one_value": [],
   "expected_to_vary": {
     "git_commit": [
+      "3051726f23ceae4dc8d8f4c22c95576bad2a5f98",
       "408ead25bfc30bc175b98e36f62d142c366c1db7",
       "ffbffe387654ca2fe5c9c80b87a67eb0a99cdd32"
     ]
@@ -97,10 +99,13 @@
     ],
     "B": [
       "ffbffe387654ca2fe5c9c80b87a67eb0a99cdd32"
+    ],
+    "C": [
+      "3051726f23ceae4dc8d8f4c22c95576bad2a5f98"
     ]
   },
   "telemetry": {
-    "runs_with_samples": 54,
+    "runs_with_samples": 82,
     "runs_with_other_gpu_processes": [],
     "runs_with_power_or_thermal_throttling": []
   }

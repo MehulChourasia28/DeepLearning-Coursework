@@ -1,0 +1,10 @@
+model,baseline,comparison,delta_macro_f1_points,delta_energy_wh_per_seed,delta_emissions_gco2e_per_seed,marginal_gco2e_per_f1_point,verdict
+fusion_textcnn,text_textcnn,add the image branch to the TextCNN text model,11.579749503759363,-0.01836820205358042,-0.0022409206505354697,-0.0001935206499767508,better and cheaper
+fusion_textcnn,image,add the TextCNN text branch to the image model,0.07454266674947752,0.06671726258730809,0.00813950603565476,0.10919257910385681,better but costs more
+fusion_bilstm,fusion_textcnn,swap TextCNN for BiLSTM inside the fusion model,-1.9000990653034733,0.03338026173147369,0.004072391931241328,,environmentally dominated (no F1 gain for extra emissions)
+text_bilstm,text_textcnn,swap TextCNN for BiLSTM in the text-only model,-2.2702483732976786,-0.0029512723825772876,-0.0003600552306746581,,cheaper but worse
+fusion_textcnn_event_balanced,fusion_textcnn,C2 hypothesis: event-balanced sampling vs plain shuffling,-1.728314377350737,-0.015284493329316483,-0.0018647081861769604,,cheaper but worse
+fusion_textcnn_event_balanced,fusion_textcnn_uniform_resample,C2 ablation: event balancing itself (same resampling mechanics),0.3414914929773749,-0.0023319974762446836,-0.0002845036921009128,-0.0008331208769518666,better and cheaper
+fusion_textcnn_uniform_resample,fusion_textcnn,C2 ablation: resampling with replacement itself,-2.069805870328112,-0.012952495853071799,-0.0015802044940760476,,cheaper but worse
+image,text_textcnn,image-only instead of text-only,11.505206837009885,-0.08508546464088852,-0.010380426686190228,-0.0009022372942308634,better and cheaper
+image_event_balanced,image,event-balanced sampling on the image model,1.3864909957534088,0.010263092815754491,0.00125209732352205,0.0009030692066208982,better but costs more

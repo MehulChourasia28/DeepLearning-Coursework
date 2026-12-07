@@ -1,25 +1,25 @@
 {
-  "runs": 99,
+  "runs": 152,
   "runs_by_run_type": {
-    "debug": 7,
+    "debug": 10,
     "exploratory": 3,
-    "final": 89,
+    "final": 139,
     "failed": 0
   },
   "runs_by_status": {
-    "completed": 55,
-    "early-stopped": 44
+    "completed": 84,
+    "early-stopped": 68
   },
-  "epochs_completed_total": 428,
-  "runtime_seconds_total": 441.59693125102785,
-  "energy_kwh_total": 0.007886618017421113,
-  "energy_kwh_low_total": 0.005199929054989863,
-  "energy_kwh_high_total": 0.011900908214718387,
-  "emissions_kgco2e_total": 0.0009621673981253758,
-  "emissions_kgco2e_low_total": 0.0004887933311690471,
-  "emissions_kgco2e_high_total": 0.0028275248818267268,
+  "epochs_completed_total": 574,
+  "runtime_seconds_total": 656.7566210671066,
+  "energy_kwh_total": 0.011607163004092173,
+  "energy_kwh_low_total": 0.007619125608692864,
+  "energy_kwh_high_total": 0.0175331960553384,
+  "emissions_kgco2e_total": 0.001416073886499245,
+  "emissions_kgco2e_low_total": 0.0007161978072171293,
+  "emissions_kgco2e_high_total": 0.004165694517591795,
   "failed_energy_kwh": 0,
-  "training_energy_kwh": 0.00456325941692917,
+  "training_energy_kwh": 0.006777660222605567,
   "wasted_compute_ratio": 0.0,
   "measurement_method_ids": [
     "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10"

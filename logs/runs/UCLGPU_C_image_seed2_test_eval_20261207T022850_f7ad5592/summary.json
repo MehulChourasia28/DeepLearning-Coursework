@@ -1,0 +1,187 @@
+{
+  "experiment_id": "UCLGPU_C_image_seed2_test_eval_20261207T022850_f7ad5592",
+  "coursework_part": "C",
+  "task": "binary_informativeness_event_shift",
+  "activity": "evaluation",
+  "workflow_stage": "part_c_extension",
+  "run_type": "final",
+  "model": "image",
+  "seed": 2,
+  "training_examples": 10399,
+  "dataset_fraction": 1.0,
+  "batch_size": 256,
+  "max_epochs": null,
+  "early_stopping_patience": null,
+  "optimizer": null,
+  "initial_lr": null,
+  "scheduler": null,
+  "hyperparameters": {
+    "model_key": "image",
+    "vocab_size": null
+  },
+  "country_iso_code": "GBR",
+  "tracking_mode": "machine",
+  "measurement_method_file": "templates/measurement_method.json",
+  "missing_measurements": "CPU energy is estimated, not measured: RAPL energy counter unreadable (run: sudo chmod a+r /sys/class/powercap/intel-rapl:0/energy_uj)",
+  "measure_power_secs": 1,
+  "measurement_boundary": "Loading the selected checkpoint, the test TSV and cached image features, tokenisation with the checkpoint's training vocabulary, test-set prediction, metric calculation and saving predictions; excludes training (see evaluated_experiment_id). CodeCarbon machine mode measures the whole computer, so the idle desktop, display output and any other open programs are included; see the idle-baseline run for this fixed background draw.",
+  "cache_used": true,
+  "cache_path": "data/crisismmd/features/resnet18_imagenet1k_v1.npz",
+  "checkpoint_used": true,
+  "checkpoint_input_path": "logs/runs/UCLGPU_C_image_seed2_final_20261207T022812_3429170e/best.pt",
+  "evaluated_experiment_id": "UCLGPU_C_image_seed2_final_20261207T022812_3429170e",
+  "reuse_notes": "Reuses the selected checkpoint of the linked training run and cached image features.",
+  "rerun_of": null,
+  "rerun_reason": null,
+  "engineering_estimate_inputs": null,
+  "notes": "Test evaluation after the median-validation selection was recorded.",
+  "measurement_method_id": "M2_ucl_rtx4070tisuper_codecarbon332_nvml_neso_2025-11_2026-10",
+  "carbon_intensity_gco2e_per_kwh": 122,
+  "carbon_intensity_source": "NESO Carbon Intensity API (api.carbonintensity.org.uk/intensity/stats), Great Britain national half-hourly actual intensity; mean of monthly averages Nov 2025 to Oct 2026 weighted by days = 121.7, rounded to 122 gCO2/kWh. National 12-month average, NOT time-specific or regional. NESO reports direct generation CO2, not life-cycle CO2e, and excludes transmission/distribution losses; this is covered by the upper bound.",
+  "carbon_intensity_type": "national_12_month_average",
+  "carbon_intensity_range_gco2e_per_kwh": [
+    94,
+    237.589
+  ],
+  "carbon_intensity_range_source": "Low: lowest NESO monthly national average in the same 12 months (Apr 2026, 94 g/kWh). High: CodeCarbon 3.3.2 bundled UK (GBR) annual intensity for 2023 (237.589 g/kWh, global_energy_mix.json), a higher mix-based estimate that brackets the CO2 vs CO2e and older-grid-mix methodology differences.",
+  "pue": 1.0,
+  "pue_source": "UCL GPU workstation; no facility energy metering is available to students, so PUE is fixed at 1.0 (desk-side workstation in a teaching/lab room). If the machine is housed in a cooled machine room, the facility overhead is covered only by the upper bound (unmeasured_overhead_factor) and must be stated as a limitation.",
+  "component_energy_factors": {
+    "gpu_measured": [
+      0.95,
+      1.05
+    ],
+    "cpu_measured": [
+      0.9,
+      1.1
+    ],
+    "cpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "gpu_estimated": [
+      0.5,
+      2.0
+    ],
+    "ram_estimated": [
+      0.25,
+      1.0
+    ],
+    "unknown": [
+      0.5,
+      2.0
+    ],
+    "none": [
+      1.0,
+      1.0
+    ]
+  },
+  "unmeasured_overhead_factor": [
+    1.0,
+    1.25
+  ],
+  "uncertainty_basis": "Each component's energy is multiplied by a low/high factor chosen by how it was obtained. GPU (NVIDIA NVML board energy counter) +/-5%. CPU from the RAPL package energy counter +/-10% (AMD RAPL is the processor's own model, not a wall-socket meter). CPU estimated from load x TDP if RAPL is unreadable 0.5x to 2x. RAM is always a CodeCarbon heuristic (about 5 W per guessed DIMM), which over-estimates typical DDR4/DDR5 draw, so 0.25x to 1x. The total is then multiplied by 1.0 to 1.25 for unmetered motherboard, storage, fans and PSU conversion loss. Emissions bounds combine the energy bounds with the carbon-intensity range. These are stated engineering assumptions, not statistical confidence intervals. On this machine the RAPL counter is root-only and sudo is unavailable, so CPU energy is estimated by CodeCarbon as CPU load x 120 W (its listed TDP for the AMD Ryzen 9 7900X3D) and the 0.5x to 2x factor applies.",
+  "measurement_exclusions": "Monitor, network equipment, room lighting and cooling, embodied/manufacturing carbon, dataset download (scripts/prepare_crisismmd.py) and the SSH client laptop. The 1 Hz telemetry sampler (scripts/gpu_telemetry.py) runs during every measured run and is included in machine-mode totals. Wall-socket losses are not metered; they are covered only by the uncertainty upper bound. The CPU's integrated AMD Radeon graphics are unused and not measured separately; their power is part of the CPU package estimate. The machine's display server (Xorg, about 11 MiB of GPU memory) stays resident on the GPU; its draw is part of the idle baseline.",
+  "machine_description": "Single UCL GPU workstation booked for exclusive use: AMD Ryzen 9 7900X3D (12 cores / 24 threads), about 61 GiB usable RAM, NVIDIA GeForce RTX 4070 Ti SUPER 16 GB (power limit 285 W, driver 580.126.09, persistence mode on). Every ground-truth run for Parts A, B and C uses this machine and the environment in envs/requirements-ucl-gpu.lock.txt (environment hash ee906d5dce3f0701). Exact CPU, GPU UUID, driver and software versions are recorded per run.",
+  "run_status": "completed",
+  "original_run_type": null,
+  "failure_reason": null,
+  "started_at": "2026-12-07T02:28:50.552751+00:00",
+  "finished_at": "2026-12-07T02:28:50.587620+00:00",
+  "epochs_completed": 0,
+  "selected_epoch": null,
+  "stopping_point": {
+    "split": "test",
+    "epoch": null,
+    "batch": null
+  },
+  "runtime_seconds": 0.03486854399670847,
+  "tracker_duration_seconds": 0.023819292007829063,
+  "energy_kwh": 8.605248484237214e-07,
+  "energy_kwh_low": 8.104967392470649e-07,
+  "energy_kwh_high": 1.1372903918081373e-06,
+  "emissions_kgco2e": 1.0498403150769401e-07,
+  "emissions_kgco2e_low": 7.61866934892241e-08,
+  "emissions_kgco2e_high": 2.702076868993035e-07,
+  "uncertainty_factors_applied": {
+    "cpu": {
+      "factor_key": "cpu_estimated",
+      "low": 0.5,
+      "high": 2.0
+    },
+    "gpu": {
+      "factor_key": "gpu_measured",
+      "low": 0.95,
+      "high": 1.05
+    },
+    "ram": {
+      "factor_key": "ram_estimated",
+      "low": 0.25,
+      "high": 1.0
+    },
+    "unmeasured_overhead": {
+      "low": 1.0,
+      "high": 1.25
+    },
+    "carbon_intensity_gco2e_per_kwh": {
+      "low": 94,
+      "high": 237.589
+    }
+  },
+  "cpu_energy_kwh": 6.9046533220292375e-09,
+  "gpu_energy_kwh": 8.48056234015182e-07,
+  "ram_energy_kwh": 5.5639610865101634e-09,
+  "cpu_energy_status": "estimated",
+  "gpu_energy_status": "measured",
+  "ram_energy_status": "estimated",
+  "measurement_method": "CodeCarbon 3.3.2 OfflineEmissionsTracker, tracking_mode=machine; CPU: estimated (CodeCarbon 'cpu_load' model from TDP and CPU load; no readable energy counter); GPU: measured (GPU driver energy counter (pynvml/amdsmi)); RAM: estimated (CodeCarbon heuristic, 5 W per estimated DIMM)",
+  "cpu_power_w_avg": 12.0,
+  "gpu_power_w_avg": 2812.290092788412,
+  "ram_power_w_avg": 20.0,
+  "cpu_utilisation_fraction": 0.0,
+  "gpu_utilisation_fraction": 0.0,
+  "f1_scale": "0-1",
+  "validation_macro_f1": null,
+  "test_macro_f1": 0.768081042216642,
+  "checkpoint_path": null,
+  "predictions_path": "logs/runs/UCLGPU_C_image_seed2_test_eval_20261207T022850_f7ad5592/predictions_test.csv",
+  "training_examples_processed": 0,
+  "examples_processed": 1114,
+  "execution_device": "cuda",
+  "cpu_model": "AMD Ryzen 9 7900X3D 12-Core Processor",
+  "gpu_model": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "device_count": 1,
+  "ram_gb": 61.65406799316406,
+  "os": "Linux-5.14.0-570.58.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "tracker_name": "CodeCarbon",
+  "tracker_version": "3.3.2",
+  "torch_version": "2.5.1+cu124",
+  "tensorboard_version": "2.21.0",
+  "trainable_parameters": 131842,
+  "cache_output_paths": [],
+  "setup_seconds": 0.017863514003693126,
+  "training_loop_seconds": 0.007735744991805404,
+  "gpu_peak_memory_mb": 34.75927734375,
+  "deterministic_algorithms": false,
+  "cudnn_deterministic": false,
+  "cudnn_benchmark": false,
+  "git_commit": "3051726f23ceae4dc8d8f4c22c95576bad2a5f98",
+  "git_dirty": false,
+  "hostname": "bumblebee.cs.ucl.ac.uk",
+  "cpu_count_logical": 24,
+  "cpu_count_physical": 12,
+  "cpu_freq_max_mhz": 5660.0,
+  "cpu_scaling_governor": "powersave",
+  "rapl_readable": false,
+  "python_version": "3.12.3",
+  "environment_hash": "ee906d5dce3f0701",
+  "environment_matches_lock": true,
+  "cuda_runtime_version": "12.4",
+  "cudnn_version": 90100,
+  "gpu_uuid": "GPU-c52fa82f-0249-e776-992f-56c0d5e1873b",
+  "gpu_driver_version": "580.126.09",
+  "gpu_memory_total_gb": 15.99,
+  "gpu_power_limit_w": 285.0,
+  "gpu_max_sm_clock_mhz": 3120,
+  "gpu_persistence_mode": true
+}

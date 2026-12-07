@@ -1,0 +1,3 @@
+sampling,share_hurricane_harvey,share_hurricane_maria,share_hurricane_irma,share_srilanka_floods,share_iraq_iran_earthquake,expected_informative_rate,expected_earthquake_share
+Shuffle / uniform resampling,0.30358688335416867,0.29820175016828543,0.26752572362727184,0.08260409654774498,0.04808154630252909,0.6448696990095202,0.04808154630252909
+Event-balanced sampling,0.2,0.2,0.2,0.2,0.2,0.6167373310389607,0.2

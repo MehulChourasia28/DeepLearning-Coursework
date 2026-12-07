@@ -1,0 +1,484 @@
+{
+  "description": "valid/test rows with an exact or near copy in an earlier split (valid: train; test: train or valid); leave them out to re-score without possible leakage",
+  "thresholds": {
+    "text_jaccard": 0.8,
+    "image_cosine": 0.95
+  },
+  "image_check": "done",
+  "warning": null,
+  "rows": {
+    "valid": [
+      {
+        "tweet_id": "917803185317859329",
+        "image_id": "917803185317859329_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "917825152636907523",
+        "image_id": "917825152636907523_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "917865131182297088",
+        "image_id": "917865131182297088_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "917940349431099392",
+        "image_id": "917940349431099392_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "917988836541632512",
+        "image_id": "917988836541632512_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "918273289197416448",
+        "image_id": "918273289197416448_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "918318861522313216",
+        "image_id": "918318861522313216_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "919587079335628800",
+        "image_id": "919587079335628800_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "919605179443490822",
+        "image_id": "919605179443490822_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "919646462341992448",
+        "image_id": "919646462341992448_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "919924725790400512",
+        "image_id": "919924725790400512_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920034150735798272",
+        "image_id": "920034150735798272_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920233746313465856",
+        "image_id": "920233746313465856_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "identical image_sha256 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920281158377754625",
+        "image_id": "920281158377754625_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920475110062125056",
+        "image_id": "920475110062125056_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "identical image_sha256 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920695578308349953",
+        "image_id": "920695578308349953_0",
+        "reasons": [
+          "text_jaccard>=0.8 vs train"
+        ]
+      },
+      {
+        "tweet_id": "920699752391610384",
+        "image_id": "920699752391610384_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "921044821082607616",
+        "image_id": "921044821082607616_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "921123756919095296",
+        "image_id": "921123756919095296_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "921146370064498688",
+        "image_id": "921146370064498688_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "921705168885944320",
+        "image_id": "921705168885944320_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "922115881362186241",
+        "image_id": "922115881362186241_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "922132850165497856",
+        "image_id": "922132850165497856_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "922526457393504257",
+        "image_id": "922526457393504257_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "923117148276477952",
+        "image_id": "923117148276477952_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      }
+    ],
+    "test": [
+      {
+        "tweet_id": "910523397448314882",
+        "image_id": "910523397448314882_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910524408778731521",
+        "image_id": "910524408778731521_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910533037212893185",
+        "image_id": "910533037212893185_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910533037212893185",
+        "image_id": "910533037212893185_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910533037212893185",
+        "image_id": "910533037212893185_2",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910538402759618561",
+        "image_id": "910538402759618561_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910541591496011776",
+        "image_id": "910541591496011776_0",
+        "reasons": [
+          "text_jaccard>=0.8 vs train",
+          "text_jaccard>=0.8 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910541823981916160",
+        "image_id": "910541823981916160_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910541902872682497",
+        "image_id": "910541902872682497_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910545408018980864",
+        "image_id": "910545408018980864_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910548969184428033",
+        "image_id": "910548969184428033_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910550433550057473",
+        "image_id": "910550433550057473_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910553259881975808",
+        "image_id": "910553259881975808_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910554434207436801",
+        "image_id": "910554434207436801_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910558048254435329",
+        "image_id": "910558048254435329_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910563899539378178",
+        "image_id": "910563899539378178_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910584722778071040",
+        "image_id": "910584722778071040_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910586702120443904",
+        "image_id": "910586702120443904_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910625131281690624",
+        "image_id": "910625131281690624_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910632006144352256",
+        "image_id": "910632006144352256_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910639492301647874",
+        "image_id": "910639492301647874_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910698946821021696",
+        "image_id": "910698946821021696_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "910756608371822594",
+        "image_id": "910756608371822594_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "910804227588575232",
+        "image_id": "910804227588575232_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "911790457864237056",
+        "image_id": "911790457864237056_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "identical image_sha256 vs train"
+        ]
+      },
+      {
+        "tweet_id": "911794471804784641",
+        "image_id": "911794471804784641_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "911840434720210944",
+        "image_id": "911840434720210944_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "911850260380741632",
+        "image_id": "911850260380741632_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "911946080387948544",
+        "image_id": "911946080387948544_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "911986904303796224",
+        "image_id": "911986904303796224_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "912004612223324161",
+        "image_id": "912004612223324161_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "912178875160870912",
+        "image_id": "912178875160870912_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "identical image_sha256 vs train"
+        ]
+      },
+      {
+        "tweet_id": "912382620234903554",
+        "image_id": "912382620234903554_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "912382620234903554",
+        "image_id": "912382620234903554_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "913451832550273027",
+        "image_id": "913451832550273027_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "913451832550273027",
+        "image_id": "913451832550273027_1",
+        "reasons": [
+          "image_cosine>=0.95 vs train"
+        ]
+      },
+      {
+        "tweet_id": "914428444439646210",
+        "image_id": "914428444439646210_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      },
+      {
+        "tweet_id": "914700306365247488",
+        "image_id": "914700306365247488_0",
+        "reasons": [
+          "image_cosine>=0.95 vs train",
+          "image_cosine>=0.95 vs valid"
+        ]
+      }
+    ]
+  }
+}
