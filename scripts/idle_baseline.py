@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Measure this machine's idle power (fixed background draw) with the group run logger.
+"""Record this machine's idle power with the group run logger.
 
-CodeCarbon's machine mode measures the whole computer, so every run includes the idle desktop. This
-record lets the report separate that fixed draw from model computation (scaling analysis, idle share).
-Close other heavy programs first and leave the computer untouched while it runs.
+CodeCarbon measures the whole machine, so this is the background draw we separate
+out in the scaling analysis. Close other programs and leave it alone while it runs.
 
-Example:
   python scripts/idle_baseline.py            # 60 s
 """
 import argparse
@@ -19,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from crisismmd import experiment  # noqa: E402
 
 
-# The part's own task, so an idle baseline measured for Part B is not filed under Part A's task.
+# file it under the part's own task
 PART_TASK = {"A": "binary_informativeness", "B": "five_class_humanitarian", "C": "binary_informativeness_event_shift"}
 
 
@@ -37,7 +35,7 @@ def main():
     if not args.member:
         parser.error("set --member or export CRISISMMD_MEMBER (e.g. SHC)")
     experiment.enter_repo_root()
-    from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
+    from scripts.run_logger import RunLogger, new_run_config
 
     config = new_run_config("templates/idle_baseline_config.json", f"{args.member}_{args.part}_idle_baseline",
                             coursework_part=args.part, task=args.task or PART_TASK.get(args.part.upper()[:1],

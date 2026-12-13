@@ -1,7 +1,8 @@
 # Top-level packages for the UCL GPU environment (Parts A, B and C share this one environment).
 # The exact, fully resolved versions actually installed are in requirements-ucl-gpu.lock.txt.
 #
-# Differences from the group's crisismmd-gpu.yml on main:
+# Differences from the group's original crisismmd-gpu.yml on main (codecarbon and tensorboard are now pinned
+# to the same versions in the group files too):
 #   - codecarbon 3.3.2 (was 2.8.2): scripts/run_logger.py needs force_carbon_intensity_g_co2e_kwh,
 #     output_handlers and the per-component GPU (NVML) readings, which 2.8.2 does not provide.
 #   - tensorboard 2.21.0: the run logger writes TensorBoard scalars for every run.

@@ -1,32 +1,14 @@
 #!/usr/bin/env python3
-"""Environmental analysis beyond energy_figures.py, for one coursework part. Ported from Aayan's part_a/report.py
-to the group run-logger records, plus machine-consistency evidence for the single-machine (UCL GPU) runs.
+"""Environmental analysis for one part, on top of energy_figures.py. Based on Aayan's part_a/report.py,
+plus machine-consistency checks for the UCL GPU runs.
 
-Run after `python -m scripts.aggregate_runs` (reads logs/run_log.csv). Writes to results/environment/part<P>/:
+Reads logs/run_log.csv (run aggregate_runs first) and writes to results/environment/part<P>/:
+model_dominance.csv (Table 2, F1/kWh, dominated or not), marginal_comparisons.csv,
+scaling_scenarios.csv and scaling_by_stage.csv (10x/100x and search sensitivity),
+storage_scaling.json, machine_consistency.csv/.json, run_telemetry.csv (incl. NVML energy
+as a cross-check) and three figures. --part all writes group totals by part and stage and
+cross-part consistency to results/environment/all_parts/ instead.
 
-  model_dominance.csv        Table 2 with interpretation: test macro-F1, energy/emissions per seed and in total,
-                             F1/kWh, F1/kgCO2e, marginal gCO2e per +1 macro-F1 point vs majority, and whether a
-                             cheaper model scores at least as well ("environmentally dominated", guidance 4.4)
-  marginal_comparisons.csv   Marginal carbon cost for the design comparisons (fusion vs single modality,
-                             BiLSTM vs TextCNN swap; Part B: each imbalance intervention vs plain CE): (C_model - C_base) / (F1_model - F1_base)
-  scaling_scenarios.csv      Guidance 6.6: measured, 10x and 100x data, plus a hyperparameter-search sensitivity
-                             (guidance 6.4). Each run's energy is split into fixed (setup) and data-dependent
-                             (training/inference loop) parts using setup_seconds / training_loop_seconds.
-  scaling_by_stage.csv       The same split per workflow stage (fixed vs data-dependent vs experiment-dependent)
-  storage_scaling.json       Cache, prediction and checkpoint sizes at 1x / 10x / 100x
-  machine_consistency.csv/.json  Per-run hostname, GPU UUID, driver, CPU, cores, software and git commit;
-                             the JSON lists the distinct values of each field (should be exactly one each)
-  run_telemetry.csv          Per run, from logs/telemetry/*.csv: mean/max GPU SM clock, temperature, power,
-                             utilisation, CPU frequency, throttling, other GPU processes, and the NVML-integrated
-                             GPU energy next to CodeCarbon's GPU energy (cross-check)
-  energy_by_model.png, energy_scaling.png, machine_consistency.png
-
-With --part all (every part of the member together) it writes results/environment/all_parts/ instead: the group
-total by part and workflow stage (energy_by_part_and_stage.csv, guidance 4.2), group-level 10x/100x scaling (the
-shared feature extraction counted once), and machine consistency ACROSS parts (git_commit is expected to differ
-between parts and is listed separately; every other field must have one value).
-
-Examples:
   python scripts/env_report.py --part A --member UCLGPU
   python scripts/env_report.py --part all --member UCLGPU
 """
@@ -47,27 +29,26 @@ DONE = {"completed", "early-stopped"}
 STAGES = ["development", "final_training", "evaluation", "part_c_extension", "artefact_production"]
 NAMES = {"majority": "Majority class", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
          "image": "Image (ResNet18)", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
-         # Part B: imbalance interventions (class-weighted loss on every modality; weighted sampler on fusion)
+         # Part B interventions
          "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss",
          "image_weighted_loss": "Image (ResNet18) + weighted loss",
          "fusion_textcnn_weighted_loss": "Fusion (TextCNN) + weighted loss",
          "fusion_textcnn_weighted_sampler": "Fusion (TextCNN) + weighted sampler",
-         # Part C2: event-balanced sampling (the change) and uniform resampling (the controlled ablation)
+         # Part C2: the change and its ablation
          "fusion_textcnn_event_balanced": "Fusion (TextCNN) + event-balanced sampling",
          "fusion_textcnn_uniform_resample": "Fusion (TextCNN) + uniform resampling",
          "image_event_balanced": "Image (ResNet18) + event-balanced sampling"}
-# Display order: each model directly followed by its intervention variants (Part A order is unchanged).
+# each model followed by its variants
 ORDER = ["majority", "text_textcnn", "text_textcnn_weighted_loss", "text_bilstm", "image", "image_weighted_loss",
          "image_event_balanced", "fusion_textcnn", "fusion_textcnn_weighted_loss", "fusion_textcnn_weighted_sampler",
          "fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample", "fusion_bilstm"]
-# One fixed colour per model, the same as in energy_figures.py, so a model keeps its colour in every figure and part.
+# same colours as energy_figures.py
 COLORS = {"majority": "#2a78d6", "text_textcnn": "#eb6834", "text_bilstm": "#6250d6", "image": "#1baf7a",
           "fusion_textcnn": "#eda100", "fusion_bilstm": "#e87ba4", "text_textcnn_weighted_loss": "#a8441a",
           "image_weighted_loss": "#0e7551", "fusion_textcnn_weighted_loss": "#008300",
           "fusion_textcnn_weighted_sampler": "#e34948", "fusion_textcnn_event_balanced": "#008300",
           "fusion_textcnn_uniform_resample": "#e34948", "image_event_balanced": "#0e7551"}
-# Design comparisons: (model, baseline, what the comparison means). A pair is used only when both models exist,
-# so Part A uses the first four and Part B the modality and intervention pairs.
+# (model, baseline, label), a pair is only used if both models exist in the part
 COMPARISONS = [
     ("fusion_textcnn", "text_textcnn", "add the image branch to the TextCNN text model"),
     ("fusion_textcnn", "image", "add the TextCNN text branch to the image model"),
@@ -101,7 +82,6 @@ def num(frame, columns):
     return frame
 
 
-# ---------------------------------------------------------------------------------------------- model table
 def per_seed_table(part):
     train = part[(part.activity == "training") & (part.run_type == "final") & part.run_status.isin(DONE)]
     evals = (part[(part.activity == "evaluation") & (part.run_status == "completed")]
@@ -137,8 +117,7 @@ def model_table(per_seed):
                      "energy_kwh_per_seed": e, "emissions_kgco2e_per_seed": c,
                      "energy_kwh_all_seeds": g.energy_kwh.sum(), "emissions_kgco2e_all_seeds": g.emissions_kgco2e.sum(),
                      "training_loop_seconds_mean": g.training_loop_seconds.mean(),
-                     # undefined for the majority baseline: its energy is only process start-up, so the ratio
-                     # is meaningless (the guidance's indicators are for learned models)
+                     # no ratio for majority, its energy is just process start-up
                      "f1_per_kwh": f1.mean() / e if e and model != "majority" else None,
                      "f1_per_kgco2e": f1.mean() / c if c and model != "majority" else None})
     t = pd.DataFrame(rows)
@@ -182,11 +161,9 @@ def marginal_comparisons(t):
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------------------------------------- scaling
 def split_fixed_data(part):
-    """Per run: data-dependent share = training_loop_seconds / runtime_seconds (assumes roughly constant power
-    within a run); the rest (tracker start, data/model loading, saving) is fixed per run. Runs without a loop
-    (idle baseline) are entirely fixed."""
+    """Split each run's energy into a data-dependent part (training_loop_seconds / runtime_seconds,
+    assuming roughly constant power) and a fixed part. Runs with no loop, like the idle baseline, are all fixed."""
     d = part.copy()
     frac = (d.training_loop_seconds / d.runtime_seconds).clip(0, 1).fillna(0)
     frac[d.activity.isin(["idle_baseline"])] = 0
@@ -220,9 +197,8 @@ def scaling(part, method, search_configs=5):
                      "energy_kwh": e, "energy_kwh_low": lo, "energy_kwh_high": hi,
                      "emissions_kgco2e": e * ci / 1000, "emissions_kgco2e_low": lo * ci_lo / 1000,
                      "emissions_kgco2e_high": hi * ci_hi / 1000, "assumptions": note})
-    # Hyperparameter search sensitivity: E_search ~ N x H x S x K (guidance 6.4).
-    # Final training runs by what they are, not by stage: Part C2's final runs are filed under part_c_extension
-    # (guidance Table 1), so selecting workflow_stage == "final_training" would leave them out of the search.
+    # search sensitivity, E_search ~ N x H x S x K (guidance 6.4).
+    # don't filter on workflow_stage here, C2's final runs are filed under part_c_extension
     is_final = d.run_type == "final" if "run_type" in d else d.workflow_stage == "final_training"
     ft = d[(d.activity == "training") & is_final]
     ft_fixed, ft_data = ft.energy_kwh_fixed.sum(), ft.energy_kwh_data.sum()
@@ -274,10 +250,9 @@ def storage(features_path, part):
     return out
 
 
-# ---------------------------------------------------------------------------------------------- machine
 def consistency(part, expected_to_vary=()):
-    """Distinct values of every machine/software field. Fields in expected_to_vary (e.g. git_commit when several
-    parts are compared: each part is run from its own commit) are listed but not counted as a change."""
+    """Distinct values of every machine/software field. Fields in expected_to_vary (like git_commit
+    across parts) are listed but not counted as a change."""
     cols = (["experiment_id", "coursework_part", "activity", "model", "seed", "started_at"]
             + [c for c in CONSISTENCY_FIELDS if c in part])
     table = part[[c for c in cols if c in part]].sort_values("started_at")
@@ -305,7 +280,8 @@ def telemetry_per_run(part, telemetry_dir):
             continue
         seconds = (w.t - w.t.iloc[0]).dt.total_seconds().to_numpy()
         power = pd.to_numeric(w.gpu_power_w, errors="coerce").to_numpy()
-        nvml_kwh = float(np.trapz(power, seconds)) / 3.6e6 if len(w) > 1 else None
+        trapezoid = getattr(np, "trapezoid", None) or np.trapz  # np.trapz was removed in NumPy 2.x
+        nvml_kwh = float(trapezoid(power, seconds)) / 3.6e6 if len(w) > 1 else None
         counter = pd.to_numeric(w.gpu_energy_counter_mj, errors="coerce").dropna()
         counter_kwh = (counter.iloc[-1] - counter.iloc[0]) / 3.6e9 if len(counter) > 1 else None
         reasons = pd.to_numeric(w.gpu_throttle_reasons, errors="coerce").fillna(0).astype(int)
@@ -320,10 +296,9 @@ def telemetry_per_run(part, telemetry_dir):
             "throttle_reasons_seen": ";".join(t for t in seen if t != "gpu_idle"),
             "gpu_energy_kwh_nvml_integrated": nvml_kwh, "gpu_energy_kwh_nvml_counter": counter_kwh,
             "gpu_energy_kwh_codecarbon": r.get("gpu_energy_kwh")})
-    return pd.DataFrame(rows) if rows else None  # None: no telemetry sample falls inside these runs
+    return pd.DataFrame(rows) if rows else None  # no telemetry inside these runs
 
 
-# ---------------------------------------------------------------------------------------------- figures
 def fig_energy_by_model(t, per_seed, out):
     t = t.set_index("model").reindex([m for m in ORDER if m in set(t.model)])
     g = per_seed.groupby("model")[["train_energy_kwh", "eval_energy_kwh"]].sum().reindex(t.index)
@@ -433,8 +408,8 @@ def main():
         print("warning: no training_loop_seconds in these records; every run is treated as fixed cost")
 
     if group:
-        # E_group = E_development + E_final + E_evaluation + E_PartC + E_artefacts (guidance 4.2), per part and total.
-        # Model tables are per task (the same model name means a different classifier in each part), so not here.
+        # E_group = E_development + E_final + E_evaluation + E_PartC + E_artefacts (guidance 4.2)
+        # no model tables here, the same model name is a different classifier in each part
         by = (part.groupby(["coursework_part", "workflow_stage"])
               .agg(runs=("experiment_id", "size"), runtime_seconds=("runtime_seconds", "sum"),
                    energy_kwh=("energy_kwh", "sum"), energy_kwh_low=("energy_kwh_low", "sum"),

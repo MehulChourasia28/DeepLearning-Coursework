@@ -1,19 +1,12 @@
 #!/usr/bin/env python3
-"""Select median-validation runs, then evaluate every final checkpoint on the TEST split.
+"""Pick the median-validation run per model, then evaluate every final checkpoint on test.
 
-Order matters (coursework rule: choose confusion-matrix runs before inspecting test results):
-  1. Collect the task's completed final training records from logs/runs/.
-  2. Write the median-validation selection per model, with a timestamp, BEFORE any test evaluation.
-  3. For each final training run without one, create a separate evaluation record (run logger,
-     templates/evaluation_config.json) linked by evaluated_experiment_id; it reloads best.pt, predicts the
-     test split and saves predictions_test.csv and metrics.json.
+The selection is saved with a timestamp before anything touches test (the brief asks
+for the confusion-matrix runs to be chosen first). Each test evaluation is its own run
+record, linked back by evaluated_experiment_id. Part C ones go under part_c_extension.
 
-Example:
   python scripts/evaluate_final.py --task humanitarian
-  python scripts/evaluate_final.py --task event_shift      # Part C2: test = Mexico earthquake
-
-Part C evaluation records are filed under workflow_stage part_c_extension, so the whole extension
-(development, final training and its test evaluation) is one stage in the group energy totals.
+  python scripts/evaluate_final.py --task event_shift      # C2, test = Mexico earthquake
 """
 import argparse
 import json
@@ -60,7 +53,7 @@ def main():
     args.data_root, args.features = args.data_root.resolve(), args.features.resolve()
     args.results_dir = args.results_dir.resolve()
     experiment.enter_repo_root()
-    from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
+    from scripts.run_logger import RunLogger, new_run_config
 
     part = args.part or experiment.TASK_PART[args.task]
     stage = {"workflow_stage": "part_c_extension"} if part.upper().startswith("C") else {}
@@ -75,7 +68,7 @@ def main():
     evaluated = {r.get("evaluated_experiment_id") for r in records
                  if r.get("activity") == "evaluation" and r.get("run_status") == "completed"}
 
-    # 1-2. Median-validation selection, saved before any test evaluation in this call.
+    # save the selection before any test evaluation
     groups = {}
     for r in training:
         groups.setdefault(r["model"], []).append(r)
@@ -100,13 +93,13 @@ def main():
             selection_path.rename(stamped)
             print(f"selection changed; previous kept as {stamped}")
         else:
-            selection = previous  # unchanged: keep the original timestamp
+            selection = previous  # keep the original timestamp
     write_json(selection_path, selection)
     print(f"median-validation selection -> {selection_path}")
     for key, chosen in selection["runs"].items():
         print(f"  {key:32s} {chosen['experiment_id']} (val macro-F1 {chosen['validation_macro_f1']:.4f})")
 
-    # 3. Separate, linked evaluation records.
+    # one evaluation record per final run
     image_index, features = data.load_image_features(args.features)
     labels = data.TASK_LABELS[args.task]
     todo = [r for r in training if r["experiment_id"] not in evaluated]
@@ -136,7 +129,7 @@ def main():
             vocab = Vocab(checkpoint["vocab"]) if checkpoint["vocab"] else None
             dataset = data.encode_frame(frame, args.task, vocab, image_index, features, cfg["max_len"])
             truth = dataset.tensors[3].numpy()
-            run.mark_training_start() # start timing the test-inference loop
+            run.mark_training_start()  # only time the test inference
             if "majority_class" in checkpoint:
                 probs = np.zeros((len(truth), len(labels)), dtype=np.float32)
                 probs[:, labels.index(checkpoint["majority_class"])] = 1.0
@@ -148,7 +141,7 @@ def main():
                 model.load_state_dict(checkpoint["state_dict"])
                 probs = predict(model, DataLoader(dataset, batch_size=256), torch.device(args.device))
                 run.update(trainable_parameters=count_trainable(model))
-            run.mark_training_end() # stop timing the test-inference loop
+            run.mark_training_end()
             metrics = {"test": compute_metrics(truth, probs.argmax(1), labels, data.POSITIVE_LABEL.get(args.task)),
                        "excluded_rows": missing}
             out = frame[["event_name", "tweet_id", "image_id", "image", "tweet_text", "label"]].copy()

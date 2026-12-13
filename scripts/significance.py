@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
-"""Significance tests for model comparisons, from the saved test predictions (no training, no new runs).
+"""Significance tests for the model comparisons, using the saved test predictions only.
 
-For each comparison (model vs baseline) on the same test examples:
-  - paired bootstrap of the macro-F1 difference: test examples are resampled with replacement (the same
-    resample for every seed and both models), and the statistic is the difference averaged over seeds 0-2.
-    Gives a 95% confidence interval and a two-sided p-value.
-  - McNemar's exact test per seed on paired correctness (b = only the model right, c = only the baseline right).
-  - Holm-Bonferroni correction of the bootstrap p-values within each family of comparisons: "primary" = the
-    comparisons the brief asks for (Part A: all of them; Part C2: the hypothesis and its controlled ablation),
-    "secondary" = extra analyses (Part B: the intervention on text and image, the weighted sampler, BiLSTM;
-    Part C2: modalities under event shift, event-balanced image, BiLSTM). Extras don't weaken the headline tests.
-
-Reads the linked test-evaluation records of one member's final runs (logs/runs/<eval id>/predictions_test.csv).
-Writes results/summary/<task>/final/significance.csv and significance.md.
+Paired bootstrap of the macro-F1 difference (same resample for both models and all seeds,
+averaged over seeds), McNemar's exact test per seed, and Holm correction within each family.
+"primary" is what the brief asks for, "secondary" the extras, so the extras don't weaken
+the headline tests. Writes significance.csv and .md to results/summary/<task>/final/.
 
   python scripts/significance.py --task informative --member UCLGPU
 """
@@ -38,7 +30,7 @@ NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm"
          "fusion_textcnn_event_balanced": "Fusion + event-balanced sampling",
          "fusion_textcnn_uniform_resample": "Fusion + uniform resampling",
          "image_event_balanced": "Image + event-balanced sampling"}
-COMPARISONS = {  # (model, baseline, question it answers[, family]); family defaults to "primary"
+COMPARISONS = {  # (model, baseline, question[, family]), family is primary by default
     "informative": [
         ("fusion_textcnn", "text_textcnn", "Does adding the image branch help the TextCNN text model?"),
         ("fusion_textcnn", "image", "Does adding the TextCNN text branch help the image model?"),
@@ -84,8 +76,8 @@ COMPARISONS = {  # (model, baseline, question it answers[, family]); family defa
 
 
 def macro_f1_batch(y, p, idx, labels):
-    """Macro-F1 for each row of resample indices idx (B x n); y and p are int arrays. Classes absent from both
-    truth and prediction in a resample contribute F1 = 0, matching sklearn's zero_division=0 over a fixed label set."""
+    """Macro-F1 for each row of resample indices idx (B x n). A class missing from both y and p
+    gets F1 = 0, same as sklearn with zero_division=0."""
     yi, pi = y[idx], p[idx]
     f1s = []
     for k in labels:
@@ -98,7 +90,7 @@ def macro_f1_batch(y, p, idx, labels):
 
 
 def load_predictions(member, task_name):
-    """{model: {seed: DataFrame}} from the latest completed test evaluation of each final training run."""
+    """{model: {seed: DataFrame}} from the latest test evaluation of each final run."""
     runs = {}
     for p in sorted(Path(experiment.LOG_ROOT).glob(f"{member}_*/summary.json")):
         runs[p.parent.name] = json.loads(p.read_text())
@@ -107,7 +99,7 @@ def load_predictions(member, task_name):
     evals = sorted((r for r in runs.values() if r.get("activity") == "evaluation" and r.get("run_status") == "completed"
                     and r.get("evaluated_experiment_id") in finals), key=lambda r: r.get("started_at") or "")
     out = {}
-    for e in evals:  # later evaluations of the same training run overwrite earlier ones
+    for e in evals:  # latest one wins
         t = finals[e["evaluated_experiment_id"]]
         path = Path(experiment.LOG_ROOT) / e["experiment_id"] / "predictions_test.csv"
         if path.exists():
@@ -117,7 +109,7 @@ def load_predictions(member, task_name):
 
 
 def fmt_p(p, resamples):
-    """A bootstrap p-value of 0 only means smaller than the resolution 1/resamples."""
+    """p = 0 from the bootstrap just means below 1/resamples."""
     return f"< {1 / resamples:.0e}" if p == 0 else f"{p:.3g}"
 
 
@@ -215,7 +207,7 @@ def main():
     lines += ["A non-significant difference means the test set cannot distinguish the two models, not that they "
               "are equal. The bootstrap captures test-set sampling variation; seed variation is shown by the "
               "per-seed McNemar results and the mean ± std tables."]
-    (out / "significance.md").write_text("\n".join(lines) + "\n")
+    (out / "significance.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[2:-1]))
     print(f"Wrote {out / 'significance.csv'} and significance.md")
 

@@ -1,17 +1,16 @@
-"""Glue between our training code and the group's run logger (scripts/run_logger.py, kept unchanged).
+"""Helpers that connect the training scripts to the run logger (scripts/run_logger.py).
 
-The logger reads `templates/measurement_method.json` and imports `scripts.*` relative to the repository
-root, so scripts call `enter_repo_root()` first. Records go to logs/runs/<experiment_id>/.
+The logger uses paths relative to the repo root, so scripts call enter_repo_root() first.
 """
 import os
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-LOG_ROOT = "logs/runs"  # relative, so stored paths never contain a home directory
+LOG_ROOT = "logs/runs"  # relative so no home directory ends up in the logs
 TASK_NAMES = {"informative": "binary_informativeness", "humanitarian": "five_class_humanitarian",
               "event_shift": "binary_informativeness_event_shift"}
-TASK_PART = {"informative": "A", "humanitarian": "B", "event_shift": "C"}  # default coursework part per task
+TASK_PART = {"informative": "A", "humanitarian": "B", "event_shift": "C"}
 MACHINE_NOTE = ("CodeCarbon machine mode measures the whole computer, so the idle desktop, display output "
                 "and any other open programs are included; see the idle-baseline run for this fixed "
                 "background draw.")
@@ -25,21 +24,20 @@ EVAL_BOUNDARY = ("Loading the selected checkpoint, the test TSV and cached image
 
 
 def enter_repo_root():
-    """Make the logger's relative paths and `scripts.*` imports work from any working directory."""
+    """cd to the repo root so the logger's relative paths and scripts.* imports work."""
     os.chdir(REPO_ROOT)
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
 
 
 def relative(path):
-    """Repo-relative POSIX path (absolute paths would expose the local home directory in logs)."""
+    """Path relative to the repo, so logs don't contain anyone's home directory."""
     path = Path(path).resolve()
     return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.name
 
 
 def model_key(model, text_encoder=None, imbalance="none", sampling="shuffle"):
-    """Short configuration name, e.g. 'fusion_textcnn', 'fusion_textcnn_weighted_loss' or
-    'fusion_textcnn_event_balanced' (plain shuffling adds nothing, so Part A/B keys are unchanged)."""
+    """Config name like 'fusion_textcnn' or 'fusion_textcnn_weighted_loss'."""
     parts = [model] + ([text_encoder] if model in ("text", "fusion") and text_encoder else [])
     if imbalance and imbalance != "none":
         parts.append(imbalance)

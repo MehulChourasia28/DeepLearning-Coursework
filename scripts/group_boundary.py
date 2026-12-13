@@ -1,22 +1,11 @@
-"""The group's full environmental reporting boundary (guidance 1 and 4.2): every computation from the first
-model-development run, wherever it ran.
+"""The group's whole reporting boundary (guidance 1 and 4.2): every run, wherever it ran.
 
-Sources:
-  1. UCL RTX 4070 Ti SUPER, ground-truth runs (logs/runs/, member prefix UCLGPU): Parts A, B and C2
-  2. UCL RTX 4070 Ti SUPER, superseded runs kept in logs/superseded/<label>/ (repeated after a fix)
-  3. Teammates' development on their own hardware (results/environment/other_hardware/teammate_runs.csv,
-     written by scripts/import_teammate_runs.py from the members' branches)
+Adds up the UCL ground-truth runs (logs/runs/), the UCL runs that were superseded after a
+fix (logs/superseded/) and the teammates' development runs (teammate_runs.csv, from
+import_teammate_runs.py). Writes group_boundary.csv and group_boundary.md to
+results/environment/. Teammates' energy only goes into the total, never into model
+comparisons, since their trackers and carbon intensity differ.
 
-Outputs (results/environment/):
-  group_boundary.csv  one row per source x part x workflow stage, subtotals per source, and the group total
-  group_boundary.md   report-ready summary: E_group by source and stage, the guidance's wasted-compute ratio,
-                      a reflective "avoidable compute" ratio that also counts superseded runs, and every exclusion
-
-Energy on other hardware was measured with each member's own tracker setup and carbon intensity (recorded per
-run in teammate_runs.csv), so it is not directly comparable with the UCL runs: it is added to the boundary total,
-never to model comparisons.
-
-Example:
   python scripts/group_boundary.py
 """
 import argparse
@@ -77,8 +66,7 @@ def table(sources):
              **{c: sub[c].sum() for c in SUMS}}
     out = pd.concat([out, pd.DataFrame([total])], ignore_index=True)
     out["energy_share"] = out.energy_kwh / total["energy_kwh"]
-    # Keep the sources in load order (UCL ground truth, UCL superseded, teammates) with the total last; within
-    # a source, parts A-C then stages in guidance order, subtotal last.
+    # sources in load order, then parts and stages, subtotals and the total last
     source_rank = {name: i for i, name in enumerate(dict.fromkeys(out.source))}
     stage_rank = {s: i for i, s in enumerate(STAGES + ["SUBTOTAL", "TOTAL"])}
     key = (out.source.map(source_rank).astype(str).str.zfill(3) + "|" + out.coursework_part.astype(str)
@@ -88,8 +76,8 @@ def table(sources):
 
 
 def ratios(sources):
-    """Guidance 4.3: (E_failed + E_unreported exploratory) / E_total training. Every exploratory run is reported
-    here, so that term is 0. The reflective ratio also counts superseded (avoidable) runs."""
+    """Guidance 4.3 wasted-compute ratio (unreported exploratory is 0 since we report them all),
+    plus our own ratio that also counts superseded runs."""
     allruns = pd.concat([d.assign(superseded=d.get("superseded", False)) for _, _, d in sources], ignore_index=True)
     allruns["energy_kwh"] = pd.to_numeric(allruns.energy_kwh, errors="coerce")
     training = allruns[allruns.activity.astype(str) == "training"].energy_kwh.sum()
@@ -160,7 +148,7 @@ def main():
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out.to_csv(args.out_dir / "group_boundary.csv", index=False)
     md = markdown(out, r, json.loads(args.method.read_text()))
-    (args.out_dir / "group_boundary.md").write_text(md)
+    (args.out_dir / "group_boundary.md").write_text(md, encoding="utf-8")
     print(md)
 
 

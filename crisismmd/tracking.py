@@ -1,8 +1,4 @@
-"""Small shared helpers: CPU model name, repo-relative paths and JSON output.
-
-Experiment tracking and energy measurement live in scripts/run_logger.py (the group run logger); this module
-only keeps the helpers the scripts share.
-"""
+"""A few small helpers the scripts share. The actual run tracking is in scripts/run_logger.py."""
 import json
 import platform
 import subprocess
@@ -28,7 +24,7 @@ def cpu_model():
 
 
 def portable(path):
-    """Path relative to the repo when inside it, so committed logs don't expose local home directories."""
+    """Repo-relative path, so committed files don't show a home directory."""
     path = Path(path).resolve()
     return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.name
 

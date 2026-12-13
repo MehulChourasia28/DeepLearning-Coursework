@@ -5,26 +5,13 @@
   valid  California wildfires                                           (brief:  1,195 rows)
   test   Mexico earthquake                                              (brief:  1,114 rows)
 
-Input: data/crisismmd/prepared/informative/{train,valid,test}.tsv (all three official splits are pooled,
-then every row goes to the split of its event). Output: data/crisismmd/prepared/event_shift/{train,valid,
-test}.tsv with the same columns plus `official_split` (which official Part A split the row came from), and
-a split report with per-event counts, label rates and overlap checks between the new splits:
-  * tweet IDs, image IDs and image paths,
-  * identical image files (SHA-256 from data/crisismmd/image_sha256.json, written by the prep script),
-  * identical tweet text after the training normalisation (crisismmd.text.normalise).
-Exact matching misses near-copies, so two near-duplicate checks are added (thresholds fixed in advance):
-  * tweets: Jaccard similarity of the training token sets (crisismmd.text.tokenize) >= 0.8,
-  * images: cosine similarity of the cached frozen-ResNet18 features >= 0.95 (re-saved, resized or
-    re-compressed copies of one photo score ~0.97-1.0; different photos of a similar scene rarely pass 0.95).
-Every valid/test row with an exact or near copy in an EARLIER split (valid: train; test: train or valid) is
-listed in near_duplicates.json with the reason, so Mexico can be re-scored without them (no retraining:
-scripts/c2_sensitivity.py).
-Rows are only reported, never dropped, unless --drop-overlap is given (then rows of valid/test that share
-a tweet text or image file with train, and test rows that share one with valid, are removed).
+The three official Part A splits are pooled and each row goes to its event's split
+(data/crisismmd/prepared/event_shift/, with an extra official_split column).
+The split report checks overlap between splits: same IDs, same image file (SHA-256), same
+normalised text, plus near-duplicates (token Jaccard >= 0.8, ResNet18 cosine >= 0.95).
+Those rows are listed in near_duplicates.json so c2_analysis.py can re-score Mexico without
+them. Nothing is dropped unless --drop-overlap is given.
 
-The report is written to the prepared folder and to results/partC/ (in the repo; it holds counts and IDs only).
-
-Example:
   python scripts/build_event_split.py
 """
 import argparse
@@ -50,8 +37,8 @@ def overlap(frames, column, a, b):
     return {"count": len(shared), "examples": shared[:10]}
 
 
-TEXT_JACCARD = 0.8    # near-duplicate tweet threshold (token-set Jaccard), fixed before any C2 training
-IMAGE_COSINE = 0.95   # near-duplicate image threshold (cosine of cached ResNet18 features), fixed in advance
+TEXT_JACCARD = 0.8    # both thresholds fixed before any C2 training
+IMAGE_COSINE = 0.95
 LEVELS = {"text_jaccard": (0.7, 0.8, 0.9), "image_cosine": (0.90, 0.95, 0.98)}
 
 
@@ -168,7 +155,7 @@ def main():
     if features is not None:
         share = max(v["image_cosine"]["rows_at_or_above"][str(IMAGE_COSINE)] / len(frames[k.split("_vs_")[1]])
                     for k, v in near.items())
-        if share > 0.25:  # real photos: near copies are rare; this many means the features are not informative
+        if share > 0.25:  # this many near copies means the features aren't telling photos apart
             warning = (f"{share:.0%} of an evaluation split has an image cosine >= {IMAGE_COSINE}: the feature cache "
                        "looks degenerate (e.g. placeholder images or untrained weights); do not use the image "
                        "near-duplicate results")
@@ -243,7 +230,7 @@ def main():
 
 
 class _Lookup:
-    """features[list of image paths] -> stacked array (paths missing from the cache raise KeyError)."""
+    """Stack the cached features for a list of image paths (KeyError if one is missing)."""
     def __init__(self, mapping):
         self.mapping = mapping
 

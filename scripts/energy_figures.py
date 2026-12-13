@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
-"""Environmental-impact figures and indicators for one coursework part, from logs/run_log.csv.
+"""Energy figures and indicators for one part, from logs/run_log.csv (run aggregate_runs first).
 
-Same layout as the group's Part A notebook figures:
-  energy_by_stage.png        energy by workflow stage, whiskers = low/high uncertainty range
-  energy_vs_performance.png  energy per trained model (training + linked test evaluation, per seed)
-                             and test macro-F1 against energy
-  energy_by_component.png    CPU / GPU / RAM energy per seed, with the idle machine's draw over the same
-                             measured time (from the latest idle-baseline record on the same CPU)
-  environmental_indicators.csv  macro-F1 per kWh and per kgCO2e, marginal emissions vs majority, idle share
+Makes energy_by_stage.png, energy_vs_performance.png, energy_by_component.png (with the
+idle machine's draw over the same time) and environmental_indicators.csv, in the same
+style as the group's Part A notebook. For Part C everything is in part_c_extension, so
+the stage plot is split by phase instead. Output goes to results/environment/part<P>/.
 
-Part C records all share workflow_stage part_c_extension, so for Part C the first figure splits that stage
-by phase instead (debug, exploratory, final training, test evaluation).
-
-Run after `python -m scripts.aggregate_runs`. Output: results/environment/part<P>/
-
-Example:
   python scripts/energy_figures.py --part A
   python scripts/energy_figures.py --part C
   python scripts/energy_figures.py --part A --member ABC --out-dir results_ABC/environment/partA
@@ -36,17 +27,16 @@ NAMES = {
     "image": "Image only (ResNet18)", "fusion_textcnn": "Fusion (TextCNN + image)",
     "fusion_bilstm": "Fusion (BiLSTM + image)",
 }
-# Fixed colour per model (reference palette), so a model keeps its colour in every figure and part.
-# Shared models use the same colours as the group's Part A notebook figures.
+# one colour per model across all figures, matching the Part A notebook
 MODEL_COLORS = {
     "majority": "#2a78d6", "text_textcnn": "#eb6834", "image": "#1baf7a", "fusion_textcnn": "#eda100",
     "fusion_bilstm": "#e87ba4", "text_bilstm": "#6250d6", "fusion_textcnn_weighted_loss": "#008300",
     "fusion_textcnn_weighted_sampler": "#e34948",
-    # Part B: weighted loss on a single modality = a darker shade of that modality's colour
+    # Part B: weighted loss gets a darker shade of the modality's colour
     "text_textcnn_weighted_loss": "#a8441a", "image_weighted_loss": "#0e7551",
-    # Part C2: the intervention shares Part B's intervention colour, the resampling ablation the sampler's.
+    # Part C2 reuses the Part B intervention/sampler colours
     "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
-    "image_event_balanced": "#0e7551",  # darker shade of image, as for Part B's image + weighted loss
+    "image_event_balanced": "#0e7551",
 }
 SUFFIXES = (("_weighted_loss", " + weighted loss"), ("_weighted_sampler", " + weighted sampler"),
             ("_event_balanced", " + event-balanced sampling"), ("_uniform_resample", " + uniform resampling"))
@@ -90,7 +80,7 @@ def main():
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")
 
-    # ---- Figure 1: energy by workflow stage (Part C: by phase within part_c_extension) -------------
+    # figure 1: energy by stage (by phase for Part C)
     by_phase = args.part.upper().startswith("C")
     if by_phase:
         part = part.assign(phase=np.where(part["activity"] == "evaluation", "test_evaluation",
@@ -121,7 +111,7 @@ def main():
     fig.tight_layout()
     plotting.save(fig, out / "energy_by_stage.png")
 
-    # ---- Per-model energy: final training run + its linked test evaluation, per seed --------------
+    # per-model energy = final training run + its test evaluation, per seed
     train = part[(part["activity"] == "training") & (part["run_type"] == "final") & part["run_status"].isin(DONE)]
     evals = part[(part["activity"] == "evaluation") & (part["run_status"] == "completed")]
     evals = evals.reset_index().drop_duplicates("evaluated_experiment_id", keep="last").set_index("evaluated_experiment_id")
@@ -153,7 +143,7 @@ def main():
     names = [display_name(k) for k in keys]
     y = np.arange(len(keys))
 
-    # ---- Figure 2: energy per trained model, and performance against energy ----------------------
+    # figure 2: energy per model and F1 vs energy
     fig, (ax_e, ax_s) = plt.subplots(1, 2, figsize=(13, 0.45 * len(keys) + 2.2), gridspec_kw={"width_ratios": [1, 1.1]})
     ax_e.barh(y, per_model["energy"] * 1000, height=0.6, color=[colors[k] for k in keys])
     ax_e.errorbar(per_model["energy"] * 1000, y, xerr=[(per_model["energy"] - per_model["low"]) * 1000,
@@ -177,10 +167,10 @@ def main():
     fig.tight_layout()
     plotting.save(fig, out / "energy_vs_performance.png")
 
-    # ---- Figure 3: energy by component, with the idle-machine equivalent ----------------------------
+    # figure 3: energy by component, next to what the idle machine would use
     cpu_name = per_seed["cpu_model"].iloc[0]
     idle_runs = part[(part["activity"] == "idle_baseline") & part["run_status"].isin(DONE)]
-    if idle_runs.empty:  # an idle baseline may be filed under another part
+    if idle_runs.empty:  # baseline might be under another part
         idle_runs = log[(log["activity"] == "idle_baseline") & log["run_status"].isin(DONE)].set_index("experiment_id")
     idle_runs = idle_runs[idle_runs["cpu_model"] == cpu_name].sort_values("started_at")
     idle = idle_runs.iloc[-1] if not idle_runs.empty else None
@@ -190,7 +180,7 @@ def main():
     idle_total_w = idle["energy_kwh"] * 3.6e6 / idle["tracker_duration_seconds"] if idle is not None else None
     has_gpu = per_model["gpu"].fillna(0).sum() > 0
     fig, axes = plt.subplots(1, 3, figsize=(13, 0.45 * len(keys) + 1.8), sharey=True)
-    # Panel titles come from the records (measured or estimated per component), not from assumptions.
+    # measured/estimated in the titles comes from the records
     status_of = lambda comp: ", ".join(sorted(part.loc[part["activity"] == "training", f"{comp}_energy_status"]
                                               .dropna().astype(str).unique())) or "unknown"
     how = {"cpu": {"measured": "measured, RAPL", "estimated": "estimated from load × TDP"},
@@ -219,7 +209,7 @@ def main():
     fig.tight_layout()
     plotting.save(fig, out / "energy_by_component.png")
 
-    # ---- Indicators table ---------------------------------------------------------------------------
+    # indicators table
     base = per_model.loc["majority"] if "majority" in per_model.index else None
     table = pd.DataFrame({
         "Model": names, "Seeds": per_model["seeds"].astype(int).to_numpy(),

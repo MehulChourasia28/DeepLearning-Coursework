@@ -1,4 +1,4 @@
-"""Consistent Matplotlib styling and the standard result figures (static PNGs for the report/video)."""
+"""Matplotlib style and the standard result figures."""
 import matplotlib
 
 matplotlib.use("Agg")
@@ -7,7 +7,7 @@ import matplotlib.ticker  # noqa: E402,F401
 import numpy as np  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
-# Validated categorical order (colour-blind-safe adjacent pairs) and text/surface tokens.
+# colour-blind safe palette, in this order
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 SURFACE, TEXT, TEXT_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
 BLUE_RAMP = ["#fcfcfb", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
@@ -33,7 +33,7 @@ def save(fig, path):
 
 
 def learning_curves(histories, title, path):
-    """histories: {seed: DataFrame with epoch, train_loss, val_loss, val_macro_f1}; best epoch marked."""
+    """histories maps seed -> history DataFrame. Marks the best epoch."""
     apply_style()
     fig, (loss_ax, f1_ax) = plt.subplots(1, 2, figsize=(10, 3.8))
     for index, (seed, history) in enumerate(sorted(histories.items())):
@@ -58,7 +58,7 @@ def learning_curves(histories, title, path):
 
 
 def confusion_matrix(matrix, labels, title, path):
-    """Counts with row percentages; rows = true class, columns = predicted class."""
+    """Counts plus row percentages. Rows are the true class."""
     apply_style()
     matrix = np.asarray(matrix)
     shares = matrix / np.maximum(matrix.sum(axis=1, keepdims=True), 1)
@@ -82,10 +82,7 @@ def confusion_matrix(matrix, labels, title, path):
 
 
 def model_comparison(rows, metric_label, path, reference=None):
-    """Dot plot: per-seed values (small dots) and mean ± std (large dot + bar) for each model config.
-
-    rows: list of (label, [values]); reference: optional (label, value) drawn as a vertical line.
-    """
+    """Per-seed dots plus mean ± std for each config. rows = [(label, values)], reference = (label, value)."""
     apply_style()
     fig, ax = plt.subplots(figsize=(8, 0.5 * len(rows) + 1.6))
     every = np.concatenate([np.asarray(v, dtype=float) for _, v in rows])

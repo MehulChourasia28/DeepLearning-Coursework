@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
-"""Cache frozen ResNet18 (ImageNet) 512-d image features for every image used by the prepared splits.
+"""Cache frozen ResNet18 (ImageNet) 512-d features for every image in the prepared splits.
 
-The encoder is torchvision's ImageNet-pretrained ResNet18 in eval mode with the final fully connected
-layer removed, so each image maps to its 512-d global-average-pooled feature. Images are preprocessed
-with the transforms prescribed by the weights (resize 256, centre crop 224, ImageNet normalisation).
+fc layer removed, weights' own transforms (resize 256, crop 224, ImageNet norm).
+Writes resnet18_imagenet1k_v1.npz (image paths + N x 512 features) and a .json with
+versions/runtime/energy to data/crisismmd/features/. Run once, all image and fusion
+models reuse it. --log-run also records it as a group run so it counts in the energy totals.
 
-Output (in --out-dir, default data/crisismmd/features/):
-  resnet18_imagenet1k_v1.npz   arrays: image (str paths relative to data/crisismmd/), features (N x 512 float32)
-  resnet18_imagenet1k_v1.json  metadata: versions, device, runtime, energy (if codecarbon is installed)
-
-Run once and reuse the cache for every image-only and fusion model.
-
-With --log-run the extraction is also recorded with the group run logger (templates/feature_extraction_config.json)
-as logs/runs/<member>_F_resnet18_features_<timestamp>_<hex>/, so it appears in the group run log and energy
-totals; the logger then does the energy tracking. Without it (default), a CodeCarbon total goes to the JSON only.
-The features are identical either way.
-
-Examples:
   python scripts/extract_image_features.py --limit 64 --log-run --member ABC   # quick test
   python scripts/extract_image_features.py --log-run --member ABC              # all images
 """
@@ -75,7 +64,7 @@ def start_tracker(enabled, country):
     except ImportError:
         print("codecarbon not installed: recording runtime only.", flush=True)
         return None
-    # Offline mode (no IP geolocation) and no emissions.csv: only the numbers we need are kept.
+    # offline, and don't write emissions.csv
     tracker = OfflineEmissionsTracker(project_name=NAME, country_iso_code=country,
                                       log_level="error", save_to_file=False)
     tracker.start()
@@ -116,7 +105,7 @@ def main():
     if args.log_run:
         from crisismmd import experiment
         experiment.enter_repo_root()
-        from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
+        from scripts.run_logger import RunLogger, new_run_config
         config = new_run_config(
             "templates/feature_extraction_config.json", f"{args.member}_F_resnet18_features{suffix}",
             run_type="debug" if args.limit else "final", batch_size=args.batch_size, country_iso_code=args.country,
@@ -128,14 +117,14 @@ def main():
 
     with logger as run:
         tracker = None if run is not None else start_tracker(not args.no_codecarbon, args.country)
-        # Model loading is inside the measured boundary (as templates/feature_extraction_config.json states).
+        # model loading is measured too (see templates/feature_extraction_config.json)
         model = resnet18(weights=weights)
         model.fc = torch.nn.Identity()
         model.eval().requires_grad_(False).to(args.device)
         loader = DataLoader(ImageFiles(args.data_root, paths, weights.transforms()), batch_size=args.batch_size,
                             num_workers=args.workers, pin_memory=args.device.startswith("cuda"))
         if run is not None:
-            run.mark_training_start()  # here: the image decode + ResNet18 inference loop
+            run.mark_training_start()  # decode + ResNet18 loop
         started = time.perf_counter()
         chunks = []
         with torch.inference_mode():

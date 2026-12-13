@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Rebuild a saved model from its checkpoint and evaluate it on one split.
+"""Rebuild a model from its checkpoint (weights, vocab, classes, config) and evaluate it on one split.
 
-The checkpoint holds the weights, the training vocabulary, the class order and the training config, so
-no retraining is needed. Example:
   python scripts/evaluate_checkpoint.py checkpoints/partA/informative_fusion_textcnn_<run ID>.pt --split test
 """
 import argparse

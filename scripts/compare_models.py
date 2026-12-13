@@ -1,17 +1,10 @@
-"""Show two (or more) models side by side on real test examples: the image, the tweet, the true label and what
-each model predicted. Uses the selected (median-validation) run of each model, plus all seeds to say how
-consistently a model gets an example right.
+"""Compare models side by side on real test examples (image, tweet, true label, each model's prediction).
 
-Two modes:
-  compare (default)  where model A is right and B wrong, where B is right and A wrong, and where both are wrong.
-                     Without --models: A = the best learned model, B = the worst (by mean test macro-F1).
-  --class LABEL      every test example of one class (e.g. all 9 affected_individuals), with every listed
-                     model's prediction: the "number correct" the brief asks for, made visible.
+By default shows where A is right and B wrong, the reverse, and where both are wrong
+(A/B default to the best and worst learned model). --class LABEL shows every test example
+of one class instead. Uses the selected runs, plus all seeds for "seeds correct".
+Writes a png and csv to results/summary/<task>/final/comparisons/.
 
-Outputs go to results/summary/<task>/final/comparisons/: <name>.png and <name>.csv (one row per example shown,
-with every model's prediction, p(true) and seeds correct).
-
-Examples:
   python scripts/compare_models.py --task informative
   python scripts/compare_models.py --task humanitarian
   python scripts/compare_models.py --task humanitarian --models text_textcnn image
@@ -19,7 +12,7 @@ Examples:
       --models fusion_textcnn_weighted_loss fusion_textcnn image_weighted_loss text_textcnn
   python scripts/compare_models.py --task humanitarian --pick random --seed 1     # different examples
 
-Needs the images (data/crisismmd/data_image, as for training); reads only logs/runs and results/selection.
+Needs the images in data/crisismmd/data_image.
 """
 import argparse
 import glob
@@ -35,7 +28,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from crisismmd import experiment, plotting  # noqa: E402
-from summarise import display_text  # noqa: E402  (same tweet clean-up as the other example figures)
+from summarise import display_text  # noqa: E402
 
 PARTS = {"informative": "A", "humanitarian": "B", "event_shift": "C"}
 NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
@@ -49,7 +42,7 @@ SHORT = {"rescue_volunteering_or_donation_effort": "rescue/donation",
          "infrastructure_and_utility_damage": "infrastructure damage",
          "other_relevant_information": "other relevant", "not_humanitarian": "not humanitarian",
          "affected_individuals": "affected individuals", "not_informative": "not informative"}
-GOOD, BAD = plotting.SERIES[0], plotting.SERIES[1]  # blue: A right / B wrong; orange: the reverse
+GOOD, BAD = plotting.SERIES[0], plotting.SERIES[1]
 
 
 def short(label):
@@ -114,10 +107,10 @@ def pick(frame, models, n, how, seed):
                lambda f: -(f[f"{a}__p_true"] + f[f"{b}__p_true"]))]
     rows = []
     for name, pool, color, score in groups:
-        pool = pool.drop_duplicates("tweet_id")  # one image per tweet, so a gallery shows different posts
+        pool = pool.drop_duplicates("tweet_id")  # one image per tweet
         if how == "random":
             chosen = pool.sample(min(n, len(pool)), random_state=seed)
-        else:  # the clearest cases: the largest gap in confidence in the true label
+        else:  # biggest confidence gap first
             chosen = pool.assign(_s=score(pool)).sort_values("_s", ascending=False).head(n).drop(columns="_s")
         rows.append((name, color, chosen, len(pool)))
     return rows
@@ -151,7 +144,7 @@ def draw(sections, models, data_root, path, title, columns):
                 image_ax.imshow(image.convert("RGB"))
         except OSError:
             image_ax.text(0.5, 0.5, "image not found", ha="center", va="center", color=plotting.TEXT_2)
-        image_ax.set_anchor("SW")  # image flush left, under its heading and above its caption
+        image_ax.set_anchor("SW")  # keep the image flush left
         image_ax.set_title(name, fontsize=10, loc="left", color=color, fontweight="semibold")
         text_ax.text(0, 1, display_text(row["tweet_text"], width=50, max_lines=4), va="top", fontsize=8.5,
                      color=plotting.TEXT, style="italic", transform=text_ax.transAxes)

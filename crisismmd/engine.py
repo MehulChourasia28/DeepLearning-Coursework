@@ -1,4 +1,4 @@
-"""Training with early stopping on validation macro-F1, and prediction."""
+"""Training loop with early stopping on validation macro-F1."""
 import copy
 import time
 
@@ -13,7 +13,7 @@ def _batches(loader, device):
 
 
 def predict(model, loader, device):
-    """Class probabilities (N x C numpy) in loader order."""
+    """Class probabilities (N x C) in loader order."""
     model.eval()
     outputs = []
     with torch.no_grad():
@@ -34,12 +34,10 @@ def _mean_loss(model, loader, criterion, device):
 
 def fit(model, train_loader, val_loader, criterion, optimizer, device, max_epochs=20, patience=3,
         log=print, on_batch=None, on_epoch=None):
-    """Train; keep the weights of the epoch with the best validation macro-F1.
+    """Train and keep the weights from the epoch with the best validation macro-F1.
 
-    Stops after `patience` consecutive epochs without a strict improvement.
-    on_batch(epoch, batch_index, loss, examples) and on_epoch(epoch, row) are optional reporting
-    callbacks (e.g. the run logger); they never change the computation.
-    Returns (best_state_dict, history list, best_epoch, stop_reason).
+    Stops after `patience` epochs without improvement. on_batch / on_epoch are just for logging.
+    Returns (best_state, history, best_epoch, stop_reason).
     """
     val_labels = val_loader.dataset.tensors[3].numpy()
     best_f1, best_epoch, best_state, history, stale = -1.0, 0, None, [], 0
@@ -84,6 +82,6 @@ def fit(model, train_loader, val_loader, criterion, optimizer, device, max_epoch
 
 
 def class_weights(labels, num_classes):
-    """Inverse-frequency weights from training labels: n / (C * count_c)."""
+    """Inverse-frequency class weights, n / (C * count_c), from the training labels."""
     counts = np.bincount(np.asarray(labels), minlength=num_classes).astype(np.float64)
     return torch.tensor(len(labels) / (num_classes * np.maximum(counts, 1)), dtype=torch.float32)

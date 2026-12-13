@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
 """Sample GPU and CPU state once per second into a CSV, for the whole duration of a pipeline.
 
-Why: the UCL runs are meant to be comparable because the machine stays constant. This log is the
-evidence for it (clocks, temperature, power limit and throttling per run), and an independent
-cross-check of CodeCarbon's GPU energy (integrated NVML power).
+Shows the machine stayed the same across runs (clocks, temperature, throttling) and gives
+an NVML-based cross-check of CodeCarbon's GPU energy. Times are UTC so they line up with
+the run records. run_task.py starts and stops it, otherwise:
 
-Columns (timestamps in UTC ISO 8601, so they line up with started_at/finished_at in the run records):
-  time_utc, gpu_power_w, gpu_util_pct, gpu_mem_util_pct, gpu_mem_used_mb, gpu_temp_c,
-  gpu_sm_clock_mhz, gpu_mem_clock_mhz, gpu_pstate, gpu_throttle_reasons, gpu_energy_counter_mj,
-  cpu_util_pct, cpu_freq_mhz, ram_used_gb, gpu_processes
-
-Usage (scripts/run_task.py starts and stops this automatically):
   python scripts/gpu_telemetry.py --out logs/telemetry/gpu_<stamp>.csv [--interval 1.0]
-Stop with Ctrl-C or SIGTERM; rows are flushed every sample, so nothing is lost.
+
+Stop with Ctrl-C or SIGTERM, every row is flushed as it's written.
 """
 import argparse
 import csv

@@ -21,7 +21,8 @@ dependencies:
       - requests==2.32.3
       - pyyaml==6.0.2
       - tqdm==4.67.1
-      - codecarbon==2.8.2
+      - codecarbon==3.3.2
+      - tensorboard==2.21.0
       - psutil
       - pynvml
       - jupyter

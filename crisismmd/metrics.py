@@ -4,10 +4,10 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 
 
 def compute_metrics(y_true, y_pred, labels, positive=None):
-    """Accuracy, macro/weighted F1, per-class scores (incl. number correct) and confusion matrix.
+    """Accuracy, macro/weighted F1, per-class scores and the confusion matrix.
 
-    labels: class names in id order; all classes are included even if never predicted.
-    positive: optional class name whose precision/recall is reported separately (Part A).
+    Every class in `labels` counts, even if it's never predicted. `positive` adds that class's
+    precision/recall as separate keys (Part A).
     """
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     ids = list(range(len(labels)))

@@ -71,7 +71,7 @@ def _mean_std(values):
 
 
 def write_csv(path, rows, columns):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
@@ -90,11 +90,11 @@ def aggregate(root="logs/runs", out="logs"):
         elif r.get("energy_kwh") is None:
             warnings.append(f"{r['experiment_id']}: no energy measurement ({r.get('missing_measurements')})")
 
-    # One row per run.
+    # one row per run
     extra = sorted({k for r in runs for k in r} - set(LEADING_COLUMNS))
     write_csv(out / "run_log.csv", runs, LEADING_COLUMNS + extra)
 
-    # Table 1: by workflow stage.
+    # Table 1: by workflow stage
     total_energy = _sum(runs, "energy_kwh")
     stage_rows = []
     for stage in STAGES + ["TOTAL"]:
@@ -105,7 +105,7 @@ def aggregate(root="logs/runs", out="logs"):
         stage_rows.append(row)
     write_csv(out / "stage_summary.csv", stage_rows,
               ["stage", "runs", "runtime_seconds", *ENERGY_KEYS, "energy_share"])
-    # The same table per execution/member (each member or experiment-ID prefix separately).
+    # same table per member prefix
     member_rows = []
     for member in sorted({member_of(r) for r in runs}):
         mine = [r for r in runs if member_of(r) == member]
@@ -119,7 +119,7 @@ def aggregate(root="logs/runs", out="logs"):
     write_csv(out / "stage_summary_by_member.csv", member_rows,
               ["member", "stage", "runs", "runtime_seconds", *ENERGY_KEYS, "share_of_all_energy"])
 
-    # Table 2: final, completed/early-stopped training runs per model, with linked test evaluations.
+    # Table 2: final training runs per model, with their test evaluations
     evaluations = defaultdict(list)
     for r in runs:
         if r.get("activity") == "evaluation" and r.get("evaluated_experiment_id"):
@@ -159,8 +159,7 @@ def aggregate(root="logs/runs", out="logs"):
               ["coursework_part", "task", "model"])
 
     failed_energy = _sum([r for r in runs if r.get("run_type") == "failed"], "energy_kwh")
-    # Guidance 4.3: (E_failed + E_unreported exploratory) / E_total training. Training = every training run,
-    # whatever its run type (debug, exploratory, final or failed); other stages are not in the denominator.
+    # Guidance 4.3 wasted-compute ratio. The denominator is every training run, whatever its run type
     training_energy = _sum([r for r in runs if r.get("activity") == "training"], "energy_kwh")
     summary = {
         "runs": len(runs),

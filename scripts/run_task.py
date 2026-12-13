@@ -1,55 +1,27 @@
 #!/usr/bin/env python3
-"""Run one coursework part end to end on the UCL RTX 4070 Ti SUPER machine, in a fixed order, with every
-step logged. Safe to re-run after an interruption: finished runs are skipped, and a run that failed or was
-interrupted is repeated with --rerun-of pointing at the failed record (the failed record is kept, as the
-environmental guidance requires).
+"""Run one coursework part end to end on the UCL RTX 4070 Ti SUPER, logging every step.
+
+Safe to re-run: finished runs are skipped, and a failed or interrupted run is repeated
+with --rerun-of pointing at the old record (which is kept, as the guidance asks).
 
   python scripts/run_task.py --task informative          # Part A
   python scripts/run_task.py --task humanitarian         # Part B
   python scripts/run_task.py --task event_shift          # Part C2
   python scripts/run_task.py --task humanitarian --dry-run
 
-Normally started inside tmux by `bash ucl/start_task.sh A` (or B), which also saves the console output.
+Usually started in tmux by `bash ucl/start_task.sh A` (or B, C), which also saves the console output.
 
-Order for Part A (informative):
-  0. pre-flight checks (GPU model, no other GPU processes, data verified, code committed) and a machine
-     snapshot (logs/machine/), then GPU/CPU telemetry at 1 Hz for the whole pipeline (logs/telemetry/)
-  1. idle baseline (fixed background power of this machine)                      development
-  2. ResNet18 feature cache: 64-image debug run, then all images, on this GPU    development / artefact_production
-  3. GPU smoke tests: both fusion models, 10% of training data, 2 epochs         development (debug)
-  4. majority baseline, then 5 learned models x seeds 0, 1, 2                    final_training
-     (seed-outer order, so any slow drift in machine state is spread over all models)
-  5. median-validation selection is saved, THEN each final checkpoint is tested  evaluation
-  6. run log, results tables/figures, energy figures, scaling and machine-consistency report,
-     teammates' runs as a separate table, selected checkpoints copied to checkpoints/part<P>/
-
-Part B (humanitarian) follows the same order, with these differences:
-  - the feature cache made in Part A is reused (no extraction), and the idle baseline is measured again
-    (evidence that the machine was in the same state as for Part A)
-  - smoke tests exercise the two imbalance code paths (weighted loss, weighted sampler)
-  - before final training, three seed-0 EXPLORATORY runs (validation only, never test-evaluated) repeat the
-    group's choice of intervention on this machine: fusion with plain CE, class-weighted loss, weighted sampler.
-    The headline intervention (class-weighted loss) was fixed in advance; these runs document the choice.
-  - final training: majority + 9 learned configurations x seeds 0, 1, 2 (headline: text, image, fusion
-    (TextCNN) with plain CE and fusion + class-weighted loss; extras: weighted loss on text and image, a
-    weighted sampler on fusion, BiLSTM text and fusion)
-  - after the per-part reports, a group-level report over all parts (results/environment/all_parts/)
-
-Part C2 (event_shift) replicates the design Helitha fixed before any C2 training (docs/part_c.md):
-  - after the idle baseline and the (reused) feature cache, the event split is built: train = Harvey, Irma,
-    Maria, Iraq-Iran, Sri Lanka (10,399); valid = California (1,195); test = Mexico (1,114), with overlap and
-    near-duplicate checks (scripts/build_event_split.py). The vocabulary is built from the training events only.
-  - smoke tests of the two sampling options; no exploratory runs (nothing is tuned on California)
-  - final training: majority + text, image, fusion (baseline), fusion + event-balanced sampling (the change),
-    fusion + uniform resampling (the controlled ablation); extras: event-balanced image, BiLSTM text and fusion
-  - every C2 record is in workflow stage part_c_extension; Mexico is evaluated only after the median-validation
-    (California) selection is recorded
-  - after evaluation: the pre-registered decision rule, Mexico re-scored without near-duplicates, and comparison
-    figures (scripts/c2_analysis.py, scripts/compare_models.py)
+Order: pre-flight checks + machine snapshot, idle baseline, ResNet18 feature cache (Part A
+only, reused after), GPU smoke tests, final training seed by seed, the median-validation
+selection and THEN test evaluation, then the run log, reports and figures.
+Part B adds three seed-0 exploratory runs (validation only) for the imbalance choice.
+Part C2 builds the event split first (scripts/build_event_split.py, design in docs/part_c.md)
+and runs scripts/c2_analysis.py at the end.
 """
 import argparse
 import json
 import os
+import platform
 import shutil
 import signal
 import subprocess
@@ -78,8 +50,7 @@ PLANS = {
     "humanitarian": {
         "part": "B", "task_name": "five_class_humanitarian",
         "majority": True,
-        # Headline comparison first (brief: text, image, fusion; plain CE vs one intervention on fusion), then the
-        # extras. Same architecture, optimiser, batch size, epochs, early stopping and seeds for every configuration.
+        # headline comparison first, then the extras. same training setup for all of them
         "models": [("text_textcnn", ["--model", "text", "--text-encoder", "textcnn"]),
                    ("image", ["--model", "image"]),
                    ("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
@@ -96,7 +67,7 @@ PLANS = {
                                                     "--imbalance", "weighted_loss"]),
                   ("fusion_textcnn_weighted_sampler", ["--model", "fusion", "--text-encoder", "textcnn",
                                                        "--imbalance", "weighted_sampler"])],
-        # Seed 0, validation only: replicates the group's intervention choice on this machine (development stage).
+        # seed 0, validation only, repeats the group's imbalance choice on this machine
         "exploratory": [("fusion_textcnn", ["--model", "fusion", "--text-encoder", "textcnn"]),
                         ("fusion_textcnn_weighted_loss", ["--model", "fusion", "--text-encoder", "textcnn",
                                                           "--imbalance", "weighted_loss"]),
@@ -104,9 +75,8 @@ PLANS = {
                                                              "--imbalance", "weighted_sampler"])],
     },
     "event_shift": {
-        # Part C2, replicating the design Helitha fixed before any C2 training (docs/part_c.md): hypothesis =
-        # event-balanced sampling helps on the unseen Mexico earthquake; baseline = plain fusion; controlled
-        # ablation = uniform resampling (same sampler, equal weights). Then the agreed extras (secondary).
+        # C2 design from docs/part_c.md: event-balanced sampling vs plain fusion, with uniform
+        # resampling as the ablation. then the extras
         "part": "C", "task_name": "binary_informativeness_event_shift",
         "majority": True,
         "prepare": [("event split: Harvey/Irma/Maria/Iraq-Iran/Sri Lanka -> California (valid) -> Mexico (test); "
@@ -125,7 +95,7 @@ PLANS = {
                                                      "--sampling", "event_balanced"]),
                   ("fusion_textcnn_uniform_resample", ["--model", "fusion", "--text-encoder", "textcnn",
                                                        "--sampling", "uniform_resample"])],
-        # No exploratory runs: the design was fixed in advance and nothing is tuned on California.
+        # no exploratory runs, nothing gets tuned on California
         "analyses": [("C2 pre-registered decision rule and near-duplicate sensitivity (saved predictions only)",
                       ["c2_analysis.py"]),
                      ("C2 comparison figures: hypothesis (event-balanced vs plain fusion)",
@@ -176,9 +146,8 @@ class Pipeline:
         self.purpose_note = ""
         self.pipeline_log = REPO / "logs" / "pipeline" / f"{self.stamp}_part{self.part}.json"
 
-    # ------------------------------------------------------------------------------------ helpers
     def run(self, label, cmd, required=True):
-        """Run one step as its own process (clean CodeCarbon state per run); stream its output."""
+        """Run one step in its own process so CodeCarbon starts clean, and stream the output."""
         say(f"{label}\n    $ {' '.join(cmd)}")
         entry = {"step": label, "command": cmd, "started_at": datetime.now(timezone.utc).isoformat()}
         self.steps.append(entry)
@@ -186,7 +155,8 @@ class Pipeline:
             entry["exit_code"] = "dry-run"
             return 0
         env = {**os.environ, "CRISISMMD_MEMBER": self.member, "PYTHONHASHSEED": "0",
-               "CUBLAS_WORKSPACE_CONFIG": ":4096:8", "PYTHONUNBUFFERED": "1"}
+               "CUBLAS_WORKSPACE_CONFIG": ":4096:8", "PYTHONUNBUFFERED": "1",
+               "PYTHONIOENCODING": "utf-8"}  # reports print ± and Δ, Windows defaults to cp1252
         self.child = subprocess.Popen(cmd, cwd=REPO, env=env)
         code = self.child.wait()
         self.child = None
@@ -202,7 +172,7 @@ class Pipeline:
         return [sys.executable, str(REPO / "scripts" / script), *map(str, args)]
 
     def save_log(self):
-        if self.args.dry_run:  # a dry run executes nothing, so it leaves no record in logs/
+        if self.args.dry_run:  # nothing actually ran
             return
         self.pipeline_log.parent.mkdir(parents=True, exist_ok=True)
         self.pipeline_log.write_text(json.dumps({
@@ -228,7 +198,6 @@ class Pipeline:
         reason = last.get("failure_reason") or f"previous attempt ended with status {last.get('run_status')}"
         return ["--rerun-of", last["experiment_id"], "--rerun-reason", f"retry after failed run: {reason}"[:300]]
 
-    # ------------------------------------------------------------------------------------ pre-flight
     def preflight(self):
         say("Pre-flight checks")
         import torch
@@ -254,7 +223,7 @@ class Pipeline:
                 (warnings if self.args.allow_other_gpu else problems).append(
                     msg + ("" if self.args.allow_other_gpu else " (they would distort energy and timing; "
                            "wait for them to finish, or pass --allow-other-gpu to record it and continue)"))
-        # Part C2's split is built by the pipeline itself (prepare step) from Part A's prepared data
+        # the C2 split gets built later in prepare(), from Part A's data
         source_task = "informative" if self.plan.get("prepare") else self.args.task
         prepared = REPO / "data" / "crisismmd" / "prepared" / source_task
         report = REPO / "data" / "crisismmd" / "verification_report.json"
@@ -297,13 +266,13 @@ class Pipeline:
                 print(f"  PROBLEM: {p}")
             if not self.args.dry_run:
                 raise SystemExit("Pre-flight failed; nothing was run.")
-        self.purpose_note = (f"UCL GPU ground truth; {gpu or 'no GPU'} on {os.uname().nodename}; "
+        self.purpose_note = (f"UCL GPU ground truth; {gpu or 'no GPU'} on {platform.node()}; "
                              f"commit {git('rev-parse', '--short', 'HEAD')}")
         print("  pre-flight OK" if not problems else "  (dry run: continuing despite problems)")
 
     def other_gpu_processes(self):
-        """(compute PIDs, graphics-only PIDs) on GPU 0. Only compute jobs block a run: a display server such as
-        Xorg is always resident on a workstation GPU and its small draw is captured by the idle baseline."""
+        """(compute PIDs, graphics PIDs) on GPU 0. Only compute jobs block a run, Xorg is always
+        there and its draw is already in the idle baseline."""
         try:
             import pynvml
             pynvml.nvmlInit()
@@ -316,7 +285,7 @@ class Pipeline:
             return [], []
 
     def snapshot(self, when):
-        """Plain-text machine facts at the start and end of the pipeline (constancy evidence)."""
+        """Machine facts at the start and end, to show nothing changed in between."""
         out = REPO / "logs" / "machine" / f"{self.stamp}_part{self.part}_{when}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
         if self.args.dry_run:
@@ -330,7 +299,7 @@ class Pipeline:
                     ("top CPU processes", ["ps", "-eo", "pid,user,pcpu,pmem,comm", "--sort=-pcpu"]),
                     ("git", ["git", "log", "-1", "--format=%H %cd %s"]), ("git status", ["git", "status", "--short"]),
                     ("pip freeze", [sys.executable, "-m", "pip", "freeze"])]
-        with out.open("w") as f:
+        with out.open("w", encoding="utf-8") as f:
             for title, cmd in sections:
                 try:
                     text = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=60).stdout
@@ -356,7 +325,6 @@ class Pipeline:
             except subprocess.TimeoutExpired:
                 self.telemetry.kill()
 
-    # ------------------------------------------------------------------------------------ stages
     def idle_baseline(self):
         done = [r for r in find(self.member, activity="idle_baseline", coursework_part=self.part)
                 if r.get("run_status") in DONE]
@@ -415,8 +383,7 @@ class Pipeline:
                          *(self.rerun_args(failed) or self.supersede_args(**match))))
 
     def prepare(self):
-        """Task-specific data preparation that needs the feature cache (Part C2: the event split). Deterministic,
-        so re-running it reproduces the same files."""
+        """Prep that needs the feature cache (C2: the event split). Deterministic, so safe to re-run."""
         for label, script in self.plan.get("prepare", []):
             self.run(label, self.py(*script))
 
@@ -473,7 +440,6 @@ class Pipeline:
                 shutil.copy2(src, out / f"{self.args.task}_{key}_{sel['experiment_id']}.pt")
         say(f"Selected (median-validation) checkpoints copied to {out.relative_to(REPO)}/")
 
-    # ------------------------------------------------------------------------------------ main
     def __call__(self):
         say(f"Part {self.part} ({self.args.task}) pipeline, member prefix {self.member}, stamp {self.stamp}"
             + ("  [DRY RUN]" if self.args.dry_run else ""))

@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
-"""Import the run records that teammates made on their own machines into one "development on other hardware"
-table, read straight from their Git branches (nothing is checked out or modified).
+"""Pull the teammates' run records straight from their git branches (nothing is checked out).
 
-Why: the environmental guidance counts ALL computation the group did from the first model-development run. The
-UCL GPU runs on this branch are the ground truth for results, but the earlier runs on teammates' laptops/desktops
-still happened and must be reported (as development on other hardware), with their own hardware and measurement
-method. They are kept OUT of logs/runs/ so they never mix with the UCL GPU totals.
+Their runs on their own laptops/desktop still count towards the group's energy, so they're
+reported as development on other hardware. They stay out of logs/runs/ so they never mix
+with the UCL GPU totals. Aayan's come from results/part_a/runs/*/run.json, Mehul's and
+Helitha's from logs/runs/*/summary.json (Helitha's legacy SHC-A-* runs are already
+converted there, so the old run.json files aren't read twice).
 
-Sources (one record per run; each branch's own records only, no double counting):
-  Aayan    results/part_a/runs/*/run.json     (Aayan's own logger, CodeCarbon 2.8.2, CPU laptop)
-  Mehul    logs/runs/*/summary.json           (group logger, RTX 5060 Ti desktop)
-  helitha  logs/runs/*/summary.json           (group logger, CPU laptop; includes converted legacy SHC-A-* runs,
-                                               so the legacy results/runs/*/run.json originals are NOT read)
+Writes teammate_runs.csv, teammate_summary.csv and teammate_hardware.csv to
+results/environment/other_hardware/.
 
-Writes results/environment/other_hardware/:
-  teammate_runs.csv       one row per run, normalised columns, plus member/branch/commit
-  teammate_summary.csv    runs, runtime, energy and emissions by member x part x workflow stage
-  teammate_hardware.csv   distinct hardware/method per member
-
-Example:
   git fetch origin
   python scripts/import_teammate_runs.py
 """
@@ -30,7 +21,7 @@ from pathlib import Path
 
 import pandas as pd
 
-SOURCES = {  # member: (branch, glob-like suffix of the record files)
+SOURCES = {  # member: (branch, record files)
     "Aayan": ("origin/Aayan", "results/part_a/runs/", "run.json"),
     "Mehul": ("origin/Mehul", "logs/runs/", "summary.json"),
     "helitha": ("origin/helitha", "logs/runs/", "summary.json"),

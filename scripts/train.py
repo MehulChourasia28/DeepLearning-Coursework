@@ -1,26 +1,20 @@
 #!/usr/bin/env python3
-"""Train one model on one task, logged with the group's run logger (scripts/run_logger.py).
+"""Train one model on one task and log it with the group run logger.
 
-Models: majority (baseline), text, image, fusion (concatenation). Text encoders: textcnn, bilstm.
-The best epoch is chosen by validation macro-F1 with early stopping. The TEST split is never used here:
-after all final runs, `scripts/evaluate_final.py` records the median-validation selection and then
-evaluates each final checkpoint on test in a separate, linked evaluation record.
+Models: majority, text, image, fusion. Text encoders: textcnn, bilstm.
+Best epoch is picked on validation macro-F1 with early stopping. Test is never
+used here, scripts/evaluate_final.py does that once all final runs are done.
 
-Every run gets logs/runs/<experiment_id>/ with the logger's config.json, summary.json (energy per
-component, uncertainty range, status), epochs.csv and TensorBoard events, plus our own train.log,
-history.csv, metrics.json, predictions_valid.csv and best.pt (weights + vocabulary + config).
+Each run writes logs/runs/<experiment_id>/ with the logger files plus train.log,
+history.csv, metrics.json, predictions_valid.csv and best.pt.
 
-Examples:
+Sampling (Part C2): shuffle (default), event_balanced (each training event drawn
+equally often) or uniform_resample (same sampler with equal weights, the ablation).
+
+  export CRISISMMD_MEMBER=SHC
   python scripts/train.py --task humanitarian --model fusion --run-type debug --fraction 0.1 --max-epochs 2
   python scripts/train.py --task humanitarian --model fusion --imbalance weighted_loss --seed 1 --run-type final
   python scripts/train.py --task event_shift --model fusion --sampling event_balanced --seed 0 --run-type final
-
-Sampling (Part C2): `shuffle` (default; the plain shuffled pass used everywhere else), `event_balanced`
-(sample with replacement so every training event is drawn equally often) or `uniform_resample` (the same
-sampler with equal weights per row: the ablation that isolates event balancing from resampling itself).
-
-Set your member prefix once per shell (first part of experiment IDs):
-  export CRISISMMD_MEMBER=SHC
 """
 import argparse
 import os
@@ -28,7 +22,7 @@ import random
 import sys
 from pathlib import Path
 
-os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # deterministic cuBLAS (GPU runs)
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # needed for deterministic cuBLAS
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np  # noqa: E402
@@ -118,7 +112,7 @@ def predictions_frame(frame, split, labels, probs):
 def main():
     args = parse_args()
     experiment.enter_repo_root()
-    from scripts.run_logger import RunLogger, new_run_config  # group logger, unchanged
+    from scripts.run_logger import RunLogger, new_run_config
 
     if args.threads:
         torch.set_num_threads(args.threads)
@@ -168,7 +162,7 @@ def main():
             set_seed(args.seed)
             image_index, features = data.load_image_features(args.features)
             frames, excluded = {}, 0
-            for split in ("train", "valid"):  # the test split is never loaded during training
+            for split in ("train", "valid"):  # never load test here
                 frames[split], missing = data.drop_missing_images(
                     data.load_split(args.task, split, args.data_root), image_index)
                 excluded += missing
@@ -178,7 +172,7 @@ def main():
                 keep = np.sort(rng.choice(len(frames["train"]), size=size, replace=False))
                 frames["train"] = frames["train"].iloc[keep].reset_index(drop=True)
             vocab = (Vocab.build((tokenize(t) for t in frames["train"]["tweet_text"]), min_freq=args.min_freq)
-                     if args.model in ("text", "fusion") else None)  # training split only
+                     if args.model in ("text", "fusion") else None)  # vocab from train only
             datasets = {split: data.encode_frame(frames[split], args.task, vocab, image_index, features,
                                                  args.max_len) for split in frames}
             train_labels = datasets["train"].tensors[3].numpy()
@@ -228,8 +222,7 @@ def main():
                                                     len(train_labels), replacement=True, generator=generator)
                     train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, sampler=sampler)
                 elif args.sampling != "shuffle":
-                    # Same mechanics for both options (with replacement, one training-set size per epoch);
-                    # only the per-row weights differ, so the ablation isolates event balancing.
+                    # both sample with replacement, only the row weights differ
                     names, inverse, counts = np.unique(frames["train"]["event_name"].to_numpy(),
                                                        return_inverse=True, return_counts=True)
                     row_weights = (1.0 / counts[inverse] if args.sampling == "event_balanced"
@@ -248,7 +241,7 @@ def main():
                                               generator=generator)
                 val_loader = DataLoader(datasets["valid"], batch_size=256)
                 optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-                run.mark_training_start() # time before this is setup: data, vocabulary, model construction
+                run.mark_training_start() # everything before this counts as setup
                 best_state, history, best_epoch, stop_reason = fit(
                     model, train_loader, val_loader, criterion, optimizer, device, args.max_epochs,
                     args.patience, log,
@@ -257,7 +250,7 @@ def main():
                     on_epoch=lambda epoch, row: run.log_epoch(
                         epoch, train_loss=row["train_loss"], valid_loss=row["val_loss"],
                         valid_macro_f1=row["val_macro_f1"], optimizer=optimizer))
-                run.mark_training_end() # all epochs incl. per-epoch validation
+                run.mark_training_end()
                 if stop_reason == "early_stopped":
                     run.early_stop()
                 model.load_state_dict(best_state)

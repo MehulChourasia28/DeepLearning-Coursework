@@ -1,18 +1,12 @@
-"""Part C2 analyses that need only the saved Mexico (test) predictions, no training:
+"""Part C2 analyses from the saved Mexico predictions (no training).
 
-1. The decision rule fixed before any C2 training (docs/part_c.md, Helitha):
-   event-balanced sampling "helps" only if its mean Mexico macro-F1 is higher than BOTH plain fusion
-   (the baseline) and uniform resampling (the controlled ablation) by more than the seed standard deviation.
-   Applied mechanically here. The threshold for each comparison is the larger of the two configurations'
-   seed standard deviations (the stricter reading). Verdict: helps / hurts (below both by more than the
-   threshold) / no effect.
+1. Helitha's decision rule from docs/part_c.md: event-balanced sampling only "helps" if its
+   mean Mexico macro-F1 beats BOTH plain fusion and uniform resampling by more than the seed
+   std (we use the larger of the two stds). Otherwise it's hurts or no effect.
+2. Near-duplicate sensitivity: every model re-scored on Mexico without the rows flagged in
+   near_duplicates.json by build_event_split.py, to check leakage isn't driving the results.
 
-2. Near-duplicate sensitivity: every model re-scored on Mexico without the rows that have an exact or near
-   copy (tweet or image) in the training or validation events (data/crisismmd/prepared/event_shift/
-   near_duplicates.json, written by scripts/build_event_split.py). If scores barely move, leakage through
-   duplicated posts is not driving the results.
-
-Outputs (results/summary/event_shift/final/): decision_rule.json / .md, near_duplicate_sensitivity.csv / .md
+Writes decision_rule.* and near_duplicate_sensitivity.* to results/summary/event_shift/final/.
 
 Example:
   python scripts/c2_analysis.py --member UCLGPU
@@ -92,8 +86,7 @@ def decision_markdown(d):
 
 def sensitivity(preds, flagged_path):
     flagged = json.loads(flagged_path.read_text())
-    # If the builder found the image features degenerate, its image-based flags are meaningless: keep only the
-    # tweet and exact-copy flags (stated in the output).
+    # if the image features were flagged as degenerate, only trust the tweet and exact-copy flags
     usable = lambda reasons: [r for r in reasons if not (flagged.get("warning") and r.startswith("image_cosine"))]
     keys = {(r["tweet_id"], r["image_id"]) for r in flagged["rows"]["test"] if usable(r["reasons"])}
     clean = lambda f: ~pd.Series(list(zip(f["tweet_id"], f["image_id"]))).isin(keys).to_numpy()
@@ -125,7 +118,7 @@ def main():
     if all(m in preds for m in (BASELINE, CHANGE, ABLATION)):
         d = decision_rule(preds)
         (out / "decision_rule.json").write_text(json.dumps(d, indent=2) + "\n")
-        (out / "decision_rule.md").write_text(decision_markdown(d))
+        (out / "decision_rule.md").write_text(decision_markdown(d), encoding="utf-8")
         print(decision_markdown(d))
     else:
         print("decision rule skipped: baseline, change and ablation are not all present")
@@ -149,7 +142,7 @@ def main():
     for _, r in table.iterrows():
         lines.append(f"| {r['name']} | {r.macro_f1_all_mean:.3f} ± {r.macro_f1_all_std:.3f} | "
                      f"{r.macro_f1_clean_mean:.3f} ± {r.macro_f1_clean_std:.3f} | {r.change_mean:+.3f} |")
-    (out / "near_duplicate_sensitivity.md").write_text("\n".join(lines) + "\n")
+    (out / "near_duplicate_sensitivity.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 

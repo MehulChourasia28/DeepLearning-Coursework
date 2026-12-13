@@ -10,15 +10,12 @@ _URL = re.compile(r"(?:https?://|www\.)\S*", re.IGNORECASE)
 _USER = re.compile(r"@\w+")
 _RETWEET = re.compile(r"^\s*RT\b:?", re.IGNORECASE)
 _QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
-# Placeholders, words (any script, optional apostrophe suffix), and ! / ? which carry tone.
+# placeholders, words (incl. apostrophes) and ! / ?
 _TOKEN = re.compile(r"<url>|<user>|[^\W_]+(?:'[^\W_]+)?|[!?]")
 
 
 def fix_mojibake(text):
-    """Repair UTF-8 text that was wrongly decoded as Windows-1252 (e.g. 'Weâ€™re' -> 'We’re').
-
-    Only applied when the round trip succeeds, so correctly encoded text is never changed.
-    """
+    """Fix UTF-8 that was decoded as cp1252 ('Weâ€™re' -> 'We’re'). Leaves the text alone if that fails."""
     if not _MOJIBAKE_HINT.search(text):
         return text
     try:
@@ -40,7 +37,7 @@ def tokenize(text):
 
 
 class Vocab:
-    """Token <-> id mapping. Index 0 is padding, 1 is unknown."""
+    """Token <-> id. 0 is padding, 1 is unknown."""
 
     def __init__(self, itos):
         self.itos = list(itos)
@@ -58,6 +55,6 @@ class Vocab:
         return len(self.itos)
 
     def encode(self, tokens, max_len):
-        """Ids truncated/padded to max_len, and the true length (at least 1, so empty tweets become <unk>)."""
+        """Padded/truncated ids and the real length. An empty tweet becomes a single <unk>."""
         ids = [self.stoi.get(token, 1) for token in tokens[:max_len]] or [1]
         return ids + [0] * (max_len - len(ids)), len(ids)

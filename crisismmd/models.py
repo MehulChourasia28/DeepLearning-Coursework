@@ -1,7 +1,6 @@
-"""Text encoders, image/fusion classifiers and a majority-class baseline.
+"""Text encoders and the text / image / fusion classifiers.
 
-Both text encoders output 300-d vectors so the fusion classifier head is identical (same input size and
-parameters) whichever text encoder is used; only the text branch changes in the Part A swap.
+Both text encoders give a 300-d vector, so the fusion head is the same whichever one is used.
 """
 import torch
 from torch import nn
@@ -12,7 +11,7 @@ TEXT_DIM = 300
 
 
 class TextCNN(nn.Module):
-    """Kim (2014)-style CNN: parallel 1-D convolutions, ReLU, max-pool over valid positions."""
+    """Kim (2014) style CNN: 3/4/5-wide convolutions, max-pooled over the real tokens."""
 
     def __init__(self, vocab_size, emb_dim=128, num_filters=100, kernel_sizes=(3, 4, 5)):
         super().__init__()
@@ -27,8 +26,7 @@ class TextCNN(nn.Module):
         for conv in self.convs:
             h = torch.relu(conv(x))  # (batch, filters, time - k + 1)
             k = conv.kernel_size[0]
-            # A window starting at t is valid if it lies inside the tweet; keep at least one window.
-            # lengths stay on the CPU (the BiLSTM's packing needs them there), so move them to h's device.
+            # only pool over windows inside the tweet (at least one). lengths live on the CPU for the LSTM
             valid = (lengths.to(h.device) - k + 1).clamp(min=1)
             mask = torch.arange(h.size(2), device=h.device)[None, :] < valid[:, None]
             pooled.append(h.masked_fill(~mask[:, None, :], float("-inf")).amax(dim=2))
@@ -36,7 +34,7 @@ class TextCNN(nn.Module):
 
 
 class BiLSTMEncoder(nn.Module):
-    """One-layer bidirectional LSTM; output is the final forward and backward hidden states."""
+    """One-layer BiLSTM, returns the last forward and backward hidden states."""
 
     def __init__(self, vocab_size, emb_dim=128, hidden=TEXT_DIM // 2):
         super().__init__()
@@ -52,7 +50,7 @@ class BiLSTMEncoder(nn.Module):
 
 
 class Classifier(nn.Module):
-    """Text-only, image-only or concatenation fusion, all sharing the same MLP head design."""
+    """Text-only, image-only or concat fusion, all with the same MLP head."""
 
     def __init__(self, num_classes, text_encoder=None, use_image=False, hidden=256, dropout=0.5):
         super().__init__()

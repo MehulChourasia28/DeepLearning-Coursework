@@ -1,31 +1,12 @@
 #!/usr/bin/env python3
-"""Summarise completed runs for one task: mean ± std over seeds, median-run selection, figures.
+"""Summarise the finished runs for one task: mean ± std over seeds, median-run selection, figures.
 
-For each model configuration (model + text encoder + imbalance method):
-  * mean ± sample std (ddof=1) over seeds of validation and test metrics, parameters, time and energy;
-  * the run with the MEDIAN validation macro-F1 is selected (before looking at test results) and its
-    confusion matrix is plotted;
-  * learning curves for every seed.
-For Part A it also selects examples where fusion helps (fusion right, unimodal models wrong) or fails
-(fusion wrong, a unimodal model right), using the selected runs. For Part B it compares per-class F1/recall of
-plain cross-entropy vs the imbalance intervention (common vs rare classes) and picks the selected
-intervention run's most confident errors (rarest class first, then the most frequent confusions).
-For Part C2 (task event_shift: train on five events, validate on California, test on the unseen Mexico
-earthquake) it adds the fusion helps/fails examples, the training-event composition per sampling option and
-the generalisation gap: Part A models (which saw Mexico examples in training) vs C2 models on the same
-Mexico rows of the official test split.
+Per configuration: mean ± std (ddof=1) over seeds, the median-validation run's confusion
+matrix and learning curves. Part A adds fusion helps/fails examples, Part B the per-class
+trade-off of the imbalance intervention and its most confident errors, Part C2 the training
+event mix and the generalisation gap against Part A models on the same Mexico rows.
+Everything goes to results/summary/<task>/<run-type>/.
 
-Output: results/summary/<task>/<run-type>/
-  runs.csv, summary.csv, summary.md, selected_runs.json, literature_comparison.md,
-  model_comparison.png, learning_curves_<config>.png, confusion_<config>.png,
-  fusion_examples.csv / fusion_examples.png (Part A)
-  class_tradeoff.csv / class_tradeoff.png, error_examples.csv / error_examples.png, confusion_pairs.csv (Part B)
-  class_tradeoff_all.csv / class_tradeoff_all.png (Part B, when interventions exist for several models)
-  training_composition.csv / .png, generalisation_gap.csv / .png, fusion_examples.* (Part C2, event_shift)
-
-Reads the group run-logger records in logs/runs/. Test metrics come from the linked evaluation records.
-
-Example:
   python scripts/summarise.py --task informative --run-type final
   python scripts/summarise.py --task event_shift --run-type final
 """
@@ -50,7 +31,7 @@ DONE = {"completed", "early-stopped"}
 ORDER = ["majority", "text", "image", "fusion"]
 SAMPLING_ORDER = ["shuffle", "event_balanced", "uniform_resample"]
 SAMPLING_NAMES = {"event_balanced": "event-balanced sampling", "uniform_resample": "uniform resampling"}
-# Ofli et al. (2020), test accuracy. Literature values: kept separate from our runs.
+# Ofli et al. (2020) test accuracy, kept apart from our own numbers
 LITERATURE = {"informative": {"Text CNN": 0.808, "Image VGG16": 0.833, "Text + image fusion": 0.844},
               "humanitarian": {"Text CNN": 0.704, "Image VGG16": 0.768, "Text + image fusion": 0.784}}
 
@@ -78,10 +59,7 @@ def config_label(run):
 
 
 def load_logged_runs(log_root, task, run_type, member):
-    """Group run-logger records: logs/runs/<id>/summary.json, test metrics from the linked evaluation record.
-
-    Artefacts are found through each record's predictions_path.
-    """
+    """Load logs/runs/<id>/summary.json for each run, with test metrics from its linked evaluation record."""
     task_name = experiment.TASK_NAMES[task]
     records = [json.loads(p.read_text()) for p in sorted(Path(log_root).glob("*/summary.json"))]
     evals = {r["evaluated_experiment_id"]: r for r in records
@@ -123,7 +101,7 @@ def load_runs(task, run_type, member):
     runs = load_logged_runs(experiment.LOG_ROOT, task, run_type, member)
     for run in runs:
         run["config_key"], run["config_label"] = config_key(run), config_label(run)
-    # If a configuration/seed was run more than once, keep the latest and report the others.
+    # if a config/seed ran more than once keep the latest one
     latest = {}
     for run in runs:
         key = (run["config_key"], run["seed"])
@@ -139,7 +117,7 @@ def load_runs(task, run_type, member):
 
 
 def short_id(experiment_id):
-    """Drop the logger's timestamp/random suffix for figure titles (full ID stays in the CSVs)."""
+    """Shorter run ID for figure titles (the CSVs keep the full one)."""
     return re.sub(r"_\d{8}T\d{6}_[0-9a-f]{8}$", "", experiment_id)
 
 
@@ -218,13 +196,13 @@ def write_markdown(rows, task, split, path):
             for label in data.TASK_LABELS[task]) + " |")
     notes = ["", "Mean ± sample standard deviation (ddof=1) over seeds. Confusion matrices use the run with the "
              "median validation macro-F1 (`selected_run` in summary.csv)."]
-    path.write_text("\n".join(lines + per_class + notes) + "\n")
+    path.write_text("\n".join(lines + per_class + notes) + "\n", encoding="utf-8")
 
 
 def write_literature(rows, task, split, path):
     if task not in LITERATURE:
         path.write_text("# Literature comparison\n\nOfli et al. (2020) report the official random splits only; there "
-                        "is no published number for this event split, so no literature row is given.\n")
+                        "is no published number for this event split, so no literature row is given.\n", encoding="utf-8")
         return
     lines = ["# Comparison with Ofli et al. (2020) — accuracy only", "",
              "Published values use pretrained word vectors (text CNN) and VGG16 (image); they are literature",
@@ -234,7 +212,7 @@ def write_literature(rows, task, split, path):
     lines += [f"| Ours ({split}, mean ± std) | {row['model']} | "
               + ("—" if row[f"{split}_accuracy_mean"] is None else
                  f"{row[f'{split}_accuracy_mean']:.1%} ± {row[f'{split}_accuracy_std']:.1%}") + " |" for row in rows]
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def read_predictions(run, split):
@@ -242,14 +220,10 @@ def read_predictions(run, split):
 
 
 def lenient_mojibake_fix(text):
-    """Display-only repair of UTF-8 that was mis-decoded as cp1252 ('â€™' -> '’') or Mac Roman ('‚Ä¶' -> '…').
+    """Fix tweets whose UTF-8 was mis-decoded as cp1252 ('â€™' -> '’') or Mac Roman, for figures only.
 
-    Works on each run of non-ASCII characters separately, so genuine accents elsewhere in the tweet ('café') are
-    kept. A run is re-decoded only if it round-trips cleanly, or if it starts like cp1252 mojibake (â, Ã, Â, ð):
-    then bytes undefined in cp1252 (e.g. the end of 'â€\x9d') are allowed and orphaned bytes whose partner was
-    lost upstream (e.g. 'Â ' where a non-breaking space became a space) are dropped.
-
-    Not used for training, so the text the models saw stays exactly as in crisismmd.text.
+    Each run of non-ASCII characters is handled on its own so real accents ('café') survive.
+    Training never uses this.
     """
     return re.sub(r"[^\x00-\x7f]+", lambda m: repair_run(m.group()), text)
 
@@ -258,7 +232,7 @@ def repair_run(run):
     try:
         raw = b"".join(ch.encode("cp1252") if ch not in "\x81\x8d\x8f\x90\x9d" else ch.encode("latin-1")
                        for ch in run)
-    except UnicodeError:  # characters outside cp1252 (emoji, Mac Roman mojibake, ...)
+    except UnicodeError:  # emoji, Mac Roman mojibake etc
         return mac_roman_fix(run)
     try:
         return raw.decode("utf-8")
@@ -271,8 +245,7 @@ def repair_run(run):
 
 
 def mac_roman_fix(text):
-    """Display-only repair of UTF-8 that was mis-decoded as Mac Roman ('‚Ä¶' -> '…', '‚Äô' -> '’'): each run of
-    two or more non-ASCII characters is re-decoded only if it round-trips cleanly, so genuine text is kept."""
+    """Same idea for Mac Roman mojibake ('‚Ä¶' -> '…'), only where it round-trips cleanly."""
     def repair(match):
         try:
             return match.group().encode("mac_roman").decode("utf-8")
@@ -282,18 +255,16 @@ def mac_roman_fix(text):
 
 
 def display_text(text, width=48, max_lines=5):
-    # Remnants whose bytes were partly lost before publication: a split emoji whose third byte became a space
-    # ('á½ 1', '·Ω 1') and a lone Mac Roman '¬' (an orphaned non-breaking-space byte).
+    # leftovers where some bytes were lost upstream ('á½ 1', '·Ω 1', a lone '¬')
     text = re.sub("(?:á½|á¼|·Ω|·º).?[0-9A-Fa-f]", "", text)
     text = re.sub("¬(?=\\s)", "", text)
     text = re.sub("¬(?=\\d)", "€", text)  # '€' whose first two bytes were lost: 'â‚¬60m' -> '¬60m'
     text = text.replace("\xa0", " ")
     text = html.unescape(lenient_mojibake_fix(text))
-    # Emoji split upstream into a 4-digit code point plus a literal hex digit ('ὤF' = U+1F64F 🙏): drop them,
-    # like the other emoji below (the figure font has no emoji glyphs).
+    # broken emoji like 'ὤF' (U+1F64F), the figure font can't draw emoji anyway
     text = re.sub("[\u1f00-\u1fff][0-9A-Fa-f]", "", text)
     text = re.sub(r"https?://\S+", "", text)
-    text = "".join(ch for ch in text if ord(ch) < 0x2000 or ch in "’‘“”—–…€")  # drop glyphs fonts lack (emoji)
+    text = "".join(ch for ch in text if ord(ch) < 0x2000 or ch in "’‘“”—–…€")  # no emoji in the font
     text = re.sub(" {2,}", " ", text)
     lines = textwrap.wrap(text.strip(), width)
     return "\n".join(lines[:max_lines]) + (" …" if len(lines) > max_lines else "")
@@ -327,10 +298,10 @@ def fusion_examples(selected, task, split, out_dir, fusion_key, data_root, per_s
                         ("fails", ["fails: both unimodal right", "fails: one unimodal right"])):
         pool = merged[merged["case"].isin(cases)].copy()
         pool["priority"] = pool["case"].map({c: n for n, c in enumerate(cases)})
-        # Most confident cases first: fusion's probability of the true class (helps) or of its wrong answer.
+        # most confident cases first
         pool["confidence"] = pool["fusion_p_true"] if side == "helps" else 1 - pool["fusion_p_true"]
         pool = pool.sort_values(["priority", "confidence"], ascending=[True, False])
-        pool = pool.drop_duplicates("tweet_id")  # avoid the same tweet twice with different images
+        pool = pool.drop_duplicates("tweet_id")  # same tweet can have several images
         picks.append(pool.head(per_side))
     chosen = pd.concat(picks)
     chosen.drop(columns=["priority"]).to_csv(out_dir / "fusion_examples.csv", index=False)
@@ -434,7 +405,7 @@ def class_tradeoff(groups, task, split, out_dir, base_key, imbalance_key, data_r
                  "imbalance_correct"]].round(3).to_string(index=False))
 
 
-# Plain cross-entropy model -> its imbalance-intervention variants (Part B extras). Colours match energy_figures.py.
+# plain CE model -> its imbalance variants (Part B extras)
 INTERVENTION_PAIRS = [("text_textcnn", "text_textcnn_weighted_loss", "#a8441a"),
                       ("image", "image_weighted_loss", "#0e7551"),
                       ("fusion_textcnn", "fusion_textcnn_weighted_loss", "#008300"),
@@ -442,8 +413,8 @@ INTERVENTION_PAIRS = [("text_textcnn", "text_textcnn_weighted_loss", "#a8441a"),
 
 
 def class_tradeoff_all(groups, task, split, out_dir, data_root):
-    """Every plain-CE model vs each of its interventions: per-class F1/recall change, classes common -> rare.
-    Shows whether the rare-class gain belongs to one model or to the intervention in general."""
+    """Per-class F1/recall change for every plain-CE model vs each of its interventions,
+    to see if the rare-class gain is general or just one model."""
     pairs = [(b, i, c) for b, i, c in INTERVENTION_PAIRS if b in groups and i in groups]
     if len(pairs) < 2:
         return
@@ -463,7 +434,7 @@ def class_tradeoff_all(groups, task, split, out_dir, data_root):
             row["f1_change"] = row["intervention_f1_mean"] - row["base_f1_mean"]
             row["recall_change"] = row["intervention_recall_mean"] - row["base_recall_mean"]
             rows.append(row)
-        for metric in ("macro_f1", "weighted_f1", "accuracy"):  # overall change, for the same table
+        for metric in ("macro_f1", "weighted_f1", "accuracy"):
             b = mean_std([r["metrics"][split][metric] for r in groups[base]])[0]
             i = mean_std([r["metrics"][split][metric] for r in groups[inter]])[0]
             rows.append({"baseline": base, "intervention": inter, "class": f"(all classes: {metric})",
@@ -485,7 +456,7 @@ def class_tradeoff_all(groups, task, split, out_dir, data_root):
         ax.set_xlim(lo, hi)
         ax.grid(axis="y", visible=False)
         for yi, (label, r) in enumerate(t.iterrows()):
-            if label == labels[-1]:  # rarest class: correct counts per seed, as the brief asks
+            if label == labels[-1]:  # brief asks for correct counts on the rarest class
                 ax.annotate(f"{r.base_correct.replace(' ', '/')} → {r.intervention_correct.replace(' ', '/')} "
                             f"of {int(r[f'{split}_support'])}", (r.f1_change, yi), xytext=(4 if r.f1_change >= 0 else -4, 0),
                             textcoords="offset points", va="center", ha="left" if r.f1_change >= 0 else "right",
@@ -572,7 +543,7 @@ def training_composition(out_dir, data_root):
             ax.barh(i, width, left=left, height=0.55, color=plotting.SERIES[j % len(plotting.SERIES)],
                     edgecolor=plotting.SURFACE, linewidth=1.5, label=None if i else
                     f"{event.replace('_', ' ')} (n={counts[event]:,}, {rate[event]:.0%} informative)")
-            if width > 0.035:  # small segments (Iraq-Iran, 4.8%) get a smaller label rather than none
+            if width > 0.035:  # smaller label for thin bars
                 ax.text(left + width / 2, i, f"{width:.0%}", ha="center", va="center",
                         fontsize=9 if width > 0.06 else 7.5, color=plotting.TEXT, fontweight="semibold")
             left += width
@@ -596,8 +567,8 @@ def subset_macro_f1(frame, labels):
 
 
 def generalisation_gap(groups, out_dir, data_root, member):
-    """Part C2: the same Mexico rows (official test split) scored by Part A models, which saw Mexico examples
-    in training, and by C2 models, which never did. Also the C2 score on all Mexico rows."""
+    """Part C2: the same Mexico test rows scored by Part A models (trained with Mexico in train)
+    and by C2 models (never saw it). Also the C2 score on all Mexico rows."""
     labels = data.TASK_LABELS["event_shift"]
     official_test = data.load_split("informative", "test", data_root)
     rows_key = set(official_test.loc[official_test["event_name"] == "mexico_earthquake",
@@ -624,7 +595,7 @@ def generalisation_gap(groups, out_dir, data_root, member):
                                         else row["seen_same_rows_mean"] - row["unseen_same_rows_mean"])
         table.append(row)
     table = pd.DataFrame(table)
-    # Sampling noise of macro-F1 on the small shared subset: bootstrap over rows of the selected fusion run.
+    # bootstrap the fusion run's macro-F1 on the small shared subset to get a feel for the noise
     ci = None
     if "fusion_textcnn" in groups:
         frame = in_subset(read_predictions(median_run(groups["fusion_textcnn"]), "test"))
