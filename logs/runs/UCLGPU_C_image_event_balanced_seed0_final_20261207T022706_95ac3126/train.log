@@ -1,0 +1,11 @@
+UCLGPU_C_image_event_balanced_seed0_final_20261207T022706_95ac3126: task=event_shift model=image_event_balanced seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+sampling event_balanced: expected event share per epoch hurricane_harvey 20.0%, hurricane_irma 20.0%, hurricane_maria 20.0%, iraq_iran_earthquake 20.0%, srilanka_floods 20.0%
+  epoch  1  train_loss 0.4974  val_loss 0.4367  val_macro_f1 0.7399  *
+  epoch  2  train_loss 0.4535  val_loss 0.4127  val_macro_f1 0.7560  *
+  epoch  3  train_loss 0.4457  val_loss 0.4656  val_macro_f1 0.7164
+  epoch  4  train_loss 0.4331  val_loss 0.4445  val_macro_f1 0.7396
+  epoch  5  train_loss 0.4264  val_loss 0.4452  val_macro_f1 0.7194
+selected epoch 2 (early_stopped)
+val macro-F1 0.7560  val acc 0.8343

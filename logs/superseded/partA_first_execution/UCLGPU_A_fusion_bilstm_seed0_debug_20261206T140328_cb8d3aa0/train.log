@@ -1,0 +1,7 @@
+UCLGPU_A_fusion_bilstm_seed0_debug_20261206T140328_cb8d3aa0: task=informative model=fusion_bilstm seed=0 run_type=debug device=cuda
+train rows 960, excluded (missing image) 0, vocab 1210
+trainable parameters: 699,522
+  epoch  1  train_loss 0.6002  val_loss 0.4967  val_macro_f1 0.7304  *
+  epoch  2  train_loss 0.4974  val_loss 0.4420  val_macro_f1 0.7713  *
+selected epoch 2 (max_epochs)
+val macro-F1 0.7713  val acc 0.8093

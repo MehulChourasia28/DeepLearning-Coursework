@@ -1,0 +1,12 @@
+UCLGPU_A_text_textcnn_seed0_final_20261206T140332_cae399f3: task=informative model=text_textcnn seed=0 run_type=final device=cuda
+train rows 9,601, excluded (missing image) 0, vocab 6732
+trainable parameters: 1,093,166
+  epoch  1  train_loss 0.5733  val_loss 0.5137  val_macro_f1 0.7486  *
+  epoch  2  train_loss 0.4465  val_loss 0.4415  val_macro_f1 0.7695  *
+  epoch  3  train_loss 0.3577  val_loss 0.4542  val_macro_f1 0.7706  *
+  epoch  4  train_loss 0.2870  val_loss 0.4749  val_macro_f1 0.7782  *
+  epoch  5  train_loss 0.2309  val_loss 0.5234  val_macro_f1 0.7546
+  epoch  6  train_loss 0.1855  val_loss 0.5538  val_macro_f1 0.7747
+  epoch  7  train_loss 0.1432  val_loss 0.5300  val_macro_f1 0.7650
+selected epoch 4 (early_stopped)
+val macro-F1 0.7782  val acc 0.8080

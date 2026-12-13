@@ -1,0 +1,38 @@
+{
+  "majority": {
+    "experiment_id": "UCLGPU_A_majority_final_20261206T153832_83b652d0",
+    "seed": null,
+    "val_macro_f1": 0.401673640167364,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_textcnn": {
+    "experiment_id": "UCLGPU_A_text_textcnn_seed1_final_20261206T153900_db053f8d",
+    "seed": 1,
+    "val_macro_f1": 0.7786724711037244,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_bilstm": {
+    "experiment_id": "UCLGPU_A_text_bilstm_seed0_final_20261206T153839_a17552ca",
+    "seed": 0,
+    "val_macro_f1": 0.7822624997677486,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "image": {
+    "experiment_id": "UCLGPU_A_image_seed0_final_20261206T153846_b04728f9",
+    "seed": 0,
+    "val_macro_f1": 0.7854927129103428,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn": {
+    "experiment_id": "UCLGPU_A_fusion_textcnn_seed0_final_20261206T153850_aa4b228d",
+    "seed": 0,
+    "val_macro_f1": 0.8450973547884502,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_bilstm": {
+    "experiment_id": "UCLGPU_A_fusion_bilstm_seed1_final_20261206T153922_d7491bac",
+    "seed": 1,
+    "val_macro_f1": 0.8420193848841928,
+    "rule": "median validation macro-F1 over seeds"
+  }
+}

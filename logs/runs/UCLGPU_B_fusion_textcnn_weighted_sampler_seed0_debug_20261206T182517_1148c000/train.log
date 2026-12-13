@@ -1,0 +1,7 @@
+UCLGPU_B_fusion_textcnn_weighted_sampler_seed0_debug_20261206T182517_1148c000: task=humanitarian model=fusion_textcnn_weighted_sampler seed=0 run_type=debug device=cuda
+train rows 613, excluded (missing image) 0, vocab 858
+trainable parameters: 473,137
+  epoch  1  train_loss 1.4577  val_loss 1.1712  val_macro_f1 0.5012  *
+  epoch  2  train_loss 1.0729  val_loss 1.0961  val_macro_f1 0.4646
+selected epoch 1 (max_epochs)
+val macro-F1 0.5012  val acc 0.6273

@@ -1,0 +1,96 @@
+{
+  "selected_at": "2026-12-07T02:28:48.535852+00:00",
+  "rule": "median validation macro-F1 across seeds (lower middle for even counts; majority has one run)",
+  "test_results_inspected_before_selection": false,
+  "runs_already_test_evaluated": [],
+  "runs": {
+    "fusion_bilstm": {
+      "experiment_id": "UCLGPU_C_fusion_bilstm_seed1_final_20261207T022758_d1efbdfe",
+      "seed": 1,
+      "validation_macro_f1": 0.7380450822301589,
+      "all_seeds": {
+        "0": 0.7426817391022309,
+        "1": 0.7380450822301589,
+        "2": 0.7221504903983244
+      }
+    },
+    "fusion_textcnn": {
+      "experiment_id": "UCLGPU_C_fusion_textcnn_seed2_final_20261207T022815_ec3b91f7",
+      "seed": 2,
+      "validation_macro_f1": 0.7301365414476828,
+      "all_seeds": {
+        "0": 0.7274201305393335,
+        "1": 0.7618134810393975,
+        "2": 0.7301365414476828
+      }
+    },
+    "fusion_textcnn_event_balanced": {
+      "experiment_id": "UCLGPU_C_fusion_textcnn_event_balanced_seed2_final_20261207T022821_522d7a2f",
+      "seed": 2,
+      "validation_macro_f1": 0.7342566827844175,
+      "all_seeds": {
+        "0": 0.7288932101766327,
+        "1": 0.7613507764777485,
+        "2": 0.7342566827844175
+      }
+    },
+    "fusion_textcnn_uniform_resample": {
+      "experiment_id": "UCLGPU_C_fusion_textcnn_uniform_resample_seed1_final_20261207T022741_74e6316f",
+      "seed": 1,
+      "validation_macro_f1": 0.7308294665878743,
+      "all_seeds": {
+        "0": 0.7263336926578033,
+        "1": 0.7308294665878743,
+        "2": 0.7460032736605404
+      }
+    },
+    "image": {
+      "experiment_id": "UCLGPU_C_image_seed2_final_20261207T022812_3429170e",
+      "seed": 2,
+      "validation_macro_f1": 0.7452011797494386,
+      "all_seeds": {
+        "0": 0.7498861743778773,
+        "1": 0.7442788449434807,
+        "2": 0.7452011797494386
+      }
+    },
+    "image_event_balanced": {
+      "experiment_id": "UCLGPU_C_image_event_balanced_seed1_final_20261207T022747_ff57a8fa",
+      "seed": 1,
+      "validation_macro_f1": 0.7504586260733802,
+      "all_seeds": {
+        "0": 0.7559956934956935,
+        "1": 0.7504586260733802,
+        "2": 0.7501851511411088
+      }
+    },
+    "majority": {
+      "experiment_id": "UCLGPU_C_majority_final_20261207T022639_526ea67d",
+      "seed": null,
+      "validation_macro_f1": 0.43552196504487484,
+      "all_seeds": {
+        "None": 0.43552196504487484
+      }
+    },
+    "text_bilstm": {
+      "experiment_id": "UCLGPU_C_text_bilstm_seed0_final_20261207T022709_94746fff",
+      "seed": 0,
+      "validation_macro_f1": 0.6092891070183886,
+      "all_seeds": {
+        "0": 0.6092891070183886,
+        "1": 0.6189991058029374,
+        "2": 0.5991432880844646
+      }
+    },
+    "text_textcnn": {
+      "experiment_id": "UCLGPU_C_text_textcnn_seed0_final_20261207T022640_9c68878f",
+      "seed": 0,
+      "validation_macro_f1": 0.6183873544532708,
+      "all_seeds": {
+        "0": 0.6183873544532708,
+        "1": 0.6136566332218506,
+        "2": 0.6186434600517774
+      }
+    }
+  }
+}

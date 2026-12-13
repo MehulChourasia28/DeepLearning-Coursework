@@ -1,0 +1,4 @@
+workflow_stage,runs,runtime_seconds,fixed_kwh,data_dependent_kwh,energy_kwh,fixed_share,scales_with
+development,6,133.33035694001592,0.0015801067451790814,0.0002005035520348334,0.0017806102972139147,0.8873961627939829,"runs (debug/smoke tests, idle baseline): experiment-dependent, mostly fixed"
+final_training,28,108.46197551500518,0.0005652602477957863,0.00209427453753365,0.0026595347853294363,0.21254102443550765,N (data) x H (epochs) x R (seeds x models)
+evaluation,28,1.9918518159829532,3.991127381897123e-06,2.571809130622267e-06,6.56293651251939e-06,0.608131340945275,N_test (data) x R (one per trained model)

@@ -1,0 +1,48 @@
+{
+  "rule": "event-balanced must beat BOTH plain fusion and uniform resampling by more than the seed std (threshold = the larger seed std of the two configurations compared)",
+  "metric": "Mexico (test) macro-F1, mean over seeds 0, 1, 2",
+  "configurations": {
+    "fusion_textcnn": {
+      "mean": 0.7717916714127,
+      "std": 0.00621002714554599,
+      "per_seed": [
+        0.7786,
+        0.7665,
+        0.7702
+      ]
+    },
+    "fusion_textcnn_event_balanced": {
+      "mean": 0.7545085276391926,
+      "std": 0.00801167337086716,
+      "per_seed": [
+        0.7524,
+        0.7478,
+        0.7634
+      ]
+    },
+    "fusion_textcnn_uniform_resample": {
+      "mean": 0.7510936127094189,
+      "std": 0.016248781178754678,
+      "per_seed": [
+        0.7333,
+        0.755,
+        0.7651
+      ]
+    }
+  },
+  "comparisons": {
+    "fusion_textcnn": {
+      "margin": -0.01728314377350737,
+      "threshold": 0.00801167337086716,
+      "above": false,
+      "below": true
+    },
+    "fusion_textcnn_uniform_resample": {
+      "margin": 0.003414914929773749,
+      "threshold": 0.016248781178754678,
+      "above": false,
+      "below": false
+    }
+  },
+  "verdict": "no effect (hypothesis not supported)"
+}

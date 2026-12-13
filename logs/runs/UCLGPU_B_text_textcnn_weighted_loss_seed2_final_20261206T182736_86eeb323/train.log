@@ -1,0 +1,17 @@
+UCLGPU_B_text_textcnn_weighted_loss_seed2_final_20261206T182736_86eeb323: task=humanitarian model=text_textcnn_weighted_loss seed=2 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab 5389
+trainable parameters: 922,033
+class weights: affected_individuals 17.2563, infrastructure_and_utility_damage 2.002, rescue_volunteering_or_donation_effort 1.3434, other_relevant_information 0.9579, not_humanitarian 0.3768
+  epoch  1  train_loss 1.6582  val_loss 1.5135  val_macro_f1 0.2561  *
+  epoch  2  train_loss 1.3954  val_loss 1.2932  val_macro_f1 0.4280  *
+  epoch  3  train_loss 1.1503  val_loss 1.1749  val_macro_f1 0.4530  *
+  epoch  4  train_loss 0.8471  val_loss 1.1932  val_macro_f1 0.5348  *
+  epoch  5  train_loss 0.6714  val_loss 1.2850  val_macro_f1 0.5004
+  epoch  6  train_loss 0.5168  val_loss 1.1749  val_macro_f1 0.5480  *
+  epoch  7  train_loss 0.4471  val_loss 1.3187  val_macro_f1 0.5696  *
+  epoch  8  train_loss 0.3471  val_loss 1.4148  val_macro_f1 0.6026  *
+  epoch  9  train_loss 0.2889  val_loss 1.3445  val_macro_f1 0.5623
+  epoch 10  train_loss 0.2941  val_loss 1.9349  val_macro_f1 0.5516
+  epoch 11  train_loss 0.2468  val_loss 1.4742  val_macro_f1 0.5592
+selected epoch 8 (early_stopped)
+val macro-F1 0.6026  val acc 0.7214

@@ -1,0 +1,10 @@
+UCLGPU_A_image_seed1_final_20261206T153913_69cf1b4c: task=informative model=image seed=1 run_type=final device=cuda
+train rows 9,601, excluded (missing image) 0, vocab -
+trainable parameters: 131,842
+  epoch  1  train_loss 0.5009  val_loss 0.4308  val_macro_f1 0.7662  *
+  epoch  2  train_loss 0.4592  val_loss 0.4239  val_macro_f1 0.7811  *
+  epoch  3  train_loss 0.4485  val_loss 0.4082  val_macro_f1 0.7743
+  epoch  4  train_loss 0.4485  val_loss 0.4331  val_macro_f1 0.7319
+  epoch  5  train_loss 0.4417  val_loss 0.4170  val_macro_f1 0.7800
+selected epoch 2 (early_stopped)
+val macro-F1 0.7811  val acc 0.8201

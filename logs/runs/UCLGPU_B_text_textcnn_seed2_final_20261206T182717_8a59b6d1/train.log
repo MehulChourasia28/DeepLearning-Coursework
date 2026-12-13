@@ -1,0 +1,14 @@
+UCLGPU_B_text_textcnn_seed2_final_20261206T182717_8a59b6d1: task=humanitarian model=text_textcnn seed=2 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab 5389
+trainable parameters: 922,033
+  epoch  1  train_loss 1.1993  val_loss 0.9932  val_macro_f1 0.3188  *
+  epoch  2  train_loss 0.9388  val_loss 0.8529  val_macro_f1 0.4018  *
+  epoch  3  train_loss 0.7261  val_loss 0.8086  val_macro_f1 0.4556  *
+  epoch  4  train_loss 0.5623  val_loss 0.7774  val_macro_f1 0.4894  *
+  epoch  5  train_loss 0.4587  val_loss 0.7829  val_macro_f1 0.4997  *
+  epoch  6  train_loss 0.3550  val_loss 0.8511  val_macro_f1 0.5217  *
+  epoch  7  train_loss 0.2868  val_loss 0.8612  val_macro_f1 0.5211
+  epoch  8  train_loss 0.2360  val_loss 0.9505  val_macro_f1 0.5101
+  epoch  9  train_loss 0.1888  val_loss 1.0159  val_macro_f1 0.5082
+selected epoch 6 (early_stopped)
+val macro-F1 0.5217  val acc 0.7305

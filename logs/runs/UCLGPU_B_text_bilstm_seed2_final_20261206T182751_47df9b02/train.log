@@ -1,0 +1,20 @@
+UCLGPU_B_text_bilstm_seed2_final_20261206T182751_47df9b02: task=humanitarian model=text_bilstm seed=2 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab 5389
+trainable parameters: 1,104,133
+  epoch  1  train_loss 1.1721  val_loss 0.9740  val_macro_f1 0.2878  *
+  epoch  2  train_loss 0.8445  val_loss 0.8195  val_macro_f1 0.4342  *
+  epoch  3  train_loss 0.5725  val_loss 0.7777  val_macro_f1 0.4902  *
+  epoch  4  train_loss 0.3935  val_loss 0.8006  val_macro_f1 0.5090  *
+  epoch  5  train_loss 0.2694  val_loss 0.9253  val_macro_f1 0.5221  *
+  epoch  6  train_loss 0.1802  val_loss 1.0482  val_macro_f1 0.5269  *
+  epoch  7  train_loss 0.1216  val_loss 1.2061  val_macro_f1 0.5643  *
+  epoch  8  train_loss 0.0952  val_loss 1.2901  val_macro_f1 0.5491
+  epoch  9  train_loss 0.0619  val_loss 1.4401  val_macro_f1 0.5751  *
+  epoch 10  train_loss 0.0475  val_loss 1.5464  val_macro_f1 0.5661
+  epoch 11  train_loss 0.0523  val_loss 1.5896  val_macro_f1 0.5722
+  epoch 12  train_loss 0.0362  val_loss 1.7448  val_macro_f1 0.5853  *
+  epoch 13  train_loss 0.0322  val_loss 1.7820  val_macro_f1 0.5497
+  epoch 14  train_loss 0.0274  val_loss 1.8093  val_macro_f1 0.5655
+  epoch 15  train_loss 0.0303  val_loss 1.9463  val_macro_f1 0.5553
+selected epoch 12 (early_stopped)
+val macro-F1 0.5853  val acc 0.7124

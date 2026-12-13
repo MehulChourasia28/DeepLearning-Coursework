@@ -1,0 +1,373 @@
+===== date (UTC)
+Sun  6 Dec 18:28:25 UTC 2026
+
+===== hostname
+bumblebee.cs.ucl.ac.uk
+
+===== uname
+Linux bumblebee.cs.ucl.ac.uk 5.14.0-570.58.1.el9_6.x86_64 #1 SMP PREEMPT_DYNAMIC Fri Oct 31 13:55:05 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+
+===== lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  24
+On-line CPU(s) list:                     0-23
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 9 7900X3D 12-Core Processor
+CPU family:                              25
+Model:                                   97
+Thread(s) per core:                      2
+Core(s) per socket:                      12
+Socket(s):                               1
+Stepping:                                2
+Frequency boost:                         enabled
+CPU(s) scaling MHz:                      36%
+CPU max MHz:                             5660.0000
+CPU min MHz:                             545.0000
+BogoMIPS:                                8800.06
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid overflow_recov succor smca fsrm flush_l1d amd_lbr_pmc_freeze
+Virtualization:                          AMD-V
+L1d cache:                               384 KiB (12 instances)
+L1i cache:                               384 KiB (12 instances)
+L2 cache:                                12 MiB (12 instances)
+L3 cache:                                128 MiB (2 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-23
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Mitigation; Safe RET
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsx async abort:           Not affected
+
+===== memory
+               total        used        free      shared  buff/cache   available
+Mem:              61           6          43           0          12          55
+Swap:             31           0          31
+
+===== nvidia-smi
+Sun Dec  6 18:28:25 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.126.09             Driver Version: 580.126.09     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 4070 ...    On  |   00000000:01:00.0 Off |                  N/A |
+|  0%   43C    P8              9W /  285W |      25MiB /  16376MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A           54776      G   /usr/libexec/Xorg                        11MiB |
++-----------------------------------------------------------------------------------------+
+
+===== nvidia-smi -q (clocks, power, performance)
+
+==============NVSMI LOG==============
+
+Timestamp                                              : Sun Dec  6 18:28:25 2026
+Driver Version                                         : 580.126.09
+CUDA Version                                           : 13.0
+
+Attached GPUs                                          : 1
+GPU 00000000:01:00.0
+    Performance State                                  : P8
+    Clocks Event Reasons
+        Idle                                           : Active
+        Applications Clocks Setting                    : Not Active
+        SW Power Cap                                   : Not Active
+        HW Slowdown                                    : Not Active
+            HW Thermal Slowdown                        : Not Active
+            HW Power Brake Slowdown                    : Not Active
+        Sync Boost                                     : Not Active
+        SW Thermal Slowdown                            : Not Active
+        Display Clock Setting                          : Not Active
+    Clocks Event Reasons Counters
+        SW Power Capping                               : 0 us
+        Sync Boost                                     : 0 us
+        SW Thermal Slowdown                            : 0 us
+        HW Thermal Slowdown                            : 0 us
+        HW Power Braking                               : 0 us
+    Sparse Operation Mode                              : N/A
+    Temperature
+        GPU Current Temp                               : 43 C
+        GPU T.Limit Temp                               : N/A
+        GPU Shutdown Temp                              : 97 C
+        GPU Slowdown Temp                              : 92 C
+        GPU Max Operating Temp                         : 90 C
+        GPU Target Temperature                         : 84 C
+        Memory Current Temp                            : N/A
+        Memory Max Operating Temp                      : N/A
+    GPU Power Readings
+        Average Power Draw                             : 9.87 W
+        Instantaneous Power Draw                       : 9.86 W
+        Current Power Limit                            : 285.00 W
+        Requested Power Limit                          : 285.00 W
+        Default Power Limit                            : 285.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 314.00 W
+    Power Samples
+        Duration                                       : 14.51 sec
+        Number of Samples                              : 119
+        Max                                            : 44.59 W
+        Min                                            : 9.78 W
+        Avg                                            : 11.69 W
+    GPU Memory Power Readings 
+        Average Power Draw                             : N/A
+        Instantaneous Power Draw                       : N/A
+    Module Power Readings
+        Average Power Draw                             : N/A
+        Instantaneous Power Draw                       : N/A
+        Current Power Limit                            : N/A
+        Requested Power Limit                          : N/A
+        Default Power Limit                            : N/A
+        Min Power Limit                                : N/A
+        Max Power Limit                                : N/A
+    Clocks
+        Graphics                                       : 210 MHz
+        SM                                             : 210 MHz
+        Memory                                         : 405 MHz
+        Video                                          : 1185 MHz
+    Applications Clocks
+        Graphics                                       : N/A
+        Memory                                         : N/A
+    Default Applications Clocks
+        Graphics                                       : N/A
+        Memory                                         : N/A
+    Deferred Clocks
+        Memory                                         : N/A
+    Max Clocks
+        Graphics                                       : 3120 MHz
+        SM                                             : 3120 MHz
+        Memory                                         : 10501 MHz
+        Video                                          : 2415 MHz
+    Max Customer Boost Clocks
+        Graphics                                       : N/A
+    SM Clock Samples
+        Duration                                       : Not Found
+        Number of Samples                              : Not Found
+        Max                                            : Not Found
+        Min                                            : Not Found
+        Avg                                            : Not Found
+    Memory Clock Samples
+        Duration                                       : Not Found
+        Number of Samples                              : Not Found
+        Max                                            : Not Found
+        Min                                            : Not Found
+        Avg                                            : Not Found
+    Clock Policy
+        Auto Boost                                     : N/A
+        Auto Boost Default                             : N/A
+
+===== cpu governor
+powersave
+
+===== uptime/load
+ 18:28:25 up 1 day,  3:07,  0 users,  load average: 1.41, 0.81, 0.32
+
+===== who is logged in
+
+
+===== top CPU processes
+    PID USER     %CPU %MEM COMMAND
+  98730 18677     0.7  0.6 python
+   2017 root      0.1  0.0 NetworkManager
+  66953 18677     0.1  0.7 MainThread
+  67264 18677     0.1  1.3 MainThread
+      1 root      0.0  0.0 systemd
+      2 root      0.0  0.0 kthreadd
+      3 root      0.0  0.0 pool_workqueue_
+      4 root      0.0  0.0 kworker/R-rcu_g
+      5 root      0.0  0.0 kworker/R-sync_
+      6 root      0.0  0.0 kworker/R-slub_
+      7 root      0.0  0.0 kworker/R-netns
+      9 root      0.0  0.0 kworker/0:0H-events_highpri
+     11 root      0.0  0.0 kworker/R-mm_pe
+     13 root      0.0  0.0 rcu_tasks_kthre
+
+===== git
+ffbffe387654ca2fe5c9c80b87a67eb0a99cdd32 Sun Dec 6 18:22:33 2026 +0000 Part A: CPU energy labelled as estimated; no F1/kWh for majority
+
+===== git status
+ M logs/aggregate_summary.json
+ M logs/model_summary.csv
+ M logs/run_log.csv
+ M logs/stage_summary.csv
+ M logs/stage_summary_by_member.csv
+?? checkpoints/partB/
+?? logs/console/partB_20261206T182300Z.log
+?? logs/machine/20261206T182300Z_partB_end.txt
+?? logs/machine/20261206T182300Z_partB_start.txt
+?? logs/pipeline/20261206T182300Z_partB.json
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed0_final_20261206T182619_083a03c4/
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed0_test_eval_20261206T182806_4fa0f845/
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed1_final_20261206T182710_dbd4e6c3/
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed1_test_eval_20261206T182806_de158c65/
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed2_final_20261206T182800_c9ae1445/
+?? logs/runs/UCLGPU_B_fusion_bilstm_seed2_test_eval_20261206T182806_91853d9b/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed0_exploratory_20261206T182519_e520ed1a/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed0_final_20261206T182545_359260dc/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed0_test_eval_20261206T182806_6cf1f21b/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed1_final_20261206T182635_5d5865f4/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed1_test_eval_20261206T182806_87fa63d2/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed2_final_20261206T182725_f0a1a9a9/
+?? logs/runs/UCLGPU_B_fusion_textcnn_seed2_test_eval_20261206T182807_5ef79146/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed0_debug_20261206T182514_4724799c/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed0_exploratory_20261206T182524_f616af68/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed0_final_20261206T182550_d22fe528/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed0_test_eval_20261206T182807_e6d97b96/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed1_final_20261206T182641_22135dcf/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed1_test_eval_20261206T182807_4312ec99/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed2_final_20261206T182730_e92d2dfb/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_loss_seed2_test_eval_20261206T182807_d9934f61/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed0_debug_20261206T182517_1148c000/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed0_exploratory_20261206T182530_d9d57daa/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed0_final_20261206T182607_f388a966/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed0_test_eval_20261206T182807_99f50762/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed1_final_20261206T182656_0691703d/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed1_test_eval_20261206T182807_e22b90a3/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed2_final_20261206T182745_740ce2ef/
+?? logs/runs/UCLGPU_B_fusion_textcnn_weighted_sampler_seed2_test_eval_20261206T182807_82e93485/
+?? logs/runs/UCLGPU_B_idle_baseline_20261206T182312_8ae44021/
+?? logs/runs/UCLGPU_B_image_seed0_final_20261206T182541_5df6b72b/
+?? logs/runs/UCLGPU_B_image_seed0_test_eval_20261206T182807_118cd447/
+?? logs/runs/UCLGPU_B_image_seed1_final_20261206T182631_84eef522/
+?? logs/runs/UCLGPU_B_image_seed1_test_eval_20261206T182807_4bf29bc1/
+?? logs/runs/UCLGPU_B_image_seed2_final_20261206T182722_d9e0d0fd/
+?? logs/runs/UCLGPU_B_image_seed2_test_eval_20261206T182807_29c4683c/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed0_final_20261206T182604_5882bf53/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed0_test_eval_20261206T182807_2d070ba7/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed1_final_20261206T182653_9fcff31e/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed1_test_eval_20261206T182807_30362ebc/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed2_final_20261206T182741_59ca16fb/
+?? logs/runs/UCLGPU_B_image_weighted_loss_seed2_test_eval_20261206T182808_66ce6489/
+?? logs/runs/UCLGPU_B_majority_final_20261206T182535_5895eca5/
+?? logs/runs/UCLGPU_B_majority_test_eval_20261206T182808_93d1acc1/
+?? logs/runs/UCLGPU_B_text_bilstm_seed0_final_20261206T182611_0f17bb65/
+?? logs/runs/UCLGPU_B_text_bilstm_seed0_test_eval_20261206T182808_fff483b9/
+?? logs/runs/UCLGPU_B_text_bilstm_seed1_final_20261206T182701_6b473d57/
+?? logs/runs/UCLGPU_B_text_bilstm_seed1_test_eval_20261206T182808_1868d789/
+?? logs/runs/UCLGPU_B_text_bilstm_seed2_final_20261206T182751_47df9b02/
+?? logs/runs/UCLGPU_B_text_bilstm_seed2_test_eval_20261206T182808_cd0ae0e1/
+?? logs/runs/UCLGPU_B_text_textcnn_seed0_final_20261206T182536_ed271006/
+?? logs/runs/UCLGPU_B_text_textcnn_seed0_test_eval_20261206T182808_6de428dd/
+?? logs/runs/UCLGPU_B_text_textcnn_seed1_final_20261206T182626_54e661d5/
+?? logs/runs/UCLGPU_B_text_textcnn_seed1_test_eval_20261206T182808_b5e48611/
+?? logs/runs/UCLGPU_B_text_textcnn_seed2_final_20261206T182717_8a59b6d1/
+?? logs/runs/UCLGPU_B_text_textcnn_seed2_test_eval_20261206T182808_19f77c87/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed0_final_20261206T182556_857bdc66/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed0_test_eval_20261206T182808_be839cfa/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed1_final_20261206T182648_8fa0a9b2/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed1_test_eval_20261206T182808_7ebdc3eb/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed2_final_20261206T182736_86eeb323/
+?? logs/runs/UCLGPU_B_text_textcnn_weighted_loss_seed2_test_eval_20261206T182808_cd619a93/
+?? logs/telemetry/gpu_20261206T182300Z_partB.csv
+?? results/environment/all_parts/
+?? results/environment/partB/
+?? results/selection/partB_humanitarian_median_validation_selection.json
+?? results/summary/humanitarian/
+
+===== pip freeze
+absl-py==2.5.1
+annotated-doc==0.0.7
+annotated-types==0.8.0
+arrow==1.4.0
+Authlib==1.9.11
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cloudpickle==3.1.3
+codecarbon==3.3.2
+contourpy==1.3.3
+cryptography==51.0.0
+cycler==0.12.1
+filelock==4.3.2
+fonttools==4.69.1
+fsspec==2026.9.0
+grpcio==1.86.0
+idna==3.20
+Jinja2==3.1.6
+joblib==1.6.0
+joserfc==1.8.0
+kiwisolver==1.5.1
+Markdown==3.11.4
+markdown-it-py==4.3.0
+MarkupSafe==3.0.4
+matplotlib==3.9.2
+mdurl==0.1.2
+mpmath==1.3.0
+networkx==3.7
+numpy==1.26.4
+nvidia-cublas-cu12==12.4.5.8
+nvidia-cuda-cupti-cu12==12.4.127
+nvidia-cuda-nvrtc-cu12==12.4.127
+nvidia-cuda-runtime-cu12==12.4.127
+nvidia-cudnn-cu12==9.1.0.70
+nvidia-cufft-cu12==11.2.1.3
+nvidia-curand-cu12==10.3.5.147
+nvidia-cusolver-cu12==11.6.1.9
+nvidia-cusparse-cu12==12.3.1.170
+nvidia-ml-py==13.615.71
+nvidia-nccl-cu12==2.21.5
+nvidia-nvjitlink-cu12==12.4.127
+nvidia-nvtx-cu12==12.4.127
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_hc364b38_1795582404/work
+pandas==2.2.3
+pillow==11.0.0
+prometheus_client==0.26.0
+prompt_toolkit==3.0.53
+protobuf==7.36.2
+psutil==7.2.2
+py-cpuinfo==9.0.0
+pycountry==26.2.16
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
+pytz==2026.6
+PyYAML==6.0.2
+questionary==2.1.1
+RapidFuzz==3.14.7
+requests==2.32.3
+rich==15.0.0
+scikit-learn==1.5.2
+scipy==1.17.1
+setuptools==84.2.1
+shellingham==1.5.4
+sympy==1.13.1
+tensorboard==2.21.0
+tensorboard-data-server==0.7.2
+threadpoolctl==3.8.0
+torch==2.5.1
+torchvision==0.20.1
+tqdm==4.67.1
+triton==3.1.0
+typer==0.29.3
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0
+wcwidth==0.9.5
+Werkzeug==3.1.9
+wheel==0.48.0
+

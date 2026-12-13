@@ -1,0 +1,11 @@
+UCLGPU_B_image_weighted_loss_seed1_final_20261206T182653_9fcff31e: task=humanitarian model=image_weighted_loss seed=1 run_type=final device=cuda
+train rows 6,126, excluded (missing image) 0, vocab -
+trainable parameters: 132,613
+class weights: affected_individuals 17.2563, infrastructure_and_utility_damage 2.002, rescue_volunteering_or_donation_effort 1.3434, other_relevant_information 0.9579, not_humanitarian 0.3768
+  epoch  1  train_loss 1.2323  val_loss 0.9966  val_macro_f1 0.4555  *
+  epoch  2  train_loss 0.9836  val_loss 0.8844  val_macro_f1 0.5551  *
+  epoch  3  train_loss 0.9591  val_loss 0.8866  val_macro_f1 0.5089
+  epoch  4  train_loss 0.9071  val_loss 0.9252  val_macro_f1 0.5330
+  epoch  5  train_loss 0.8740  val_loss 0.9026  val_macro_f1 0.5351
+selected epoch 2 (early_stopped)
+val macro-F1 0.5551  val acc 0.6703

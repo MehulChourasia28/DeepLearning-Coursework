@@ -1,0 +1,11 @@
+UCLGPU_C_fusion_textcnn_uniform_resample_seed0_final_20261207T022701_f31eee76: task=event_shift model=fusion_textcnn_uniform_resample seed=0 run_type=final device=cuda
+train rows 10,399, excluded (missing image) 0, vocab 7089
+trainable parameters: 1,269,934
+sampling uniform_resample: expected event share per epoch hurricane_harvey 30.4%, hurricane_irma 26.8%, hurricane_maria 29.8%, iraq_iran_earthquake 4.8%, srilanka_floods 8.3%
+  epoch  1  train_loss 0.4350  val_loss 0.4743  val_macro_f1 0.7134  *
+  epoch  2  train_loss 0.3033  val_loss 0.4526  val_macro_f1 0.7263  *
+  epoch  3  train_loss 0.2383  val_loss 0.4789  val_macro_f1 0.7232
+  epoch  4  train_loss 0.1958  val_loss 0.4897  val_macro_f1 0.7190
+  epoch  5  train_loss 0.1477  val_loss 0.5180  val_macro_f1 0.7119
+selected epoch 2 (early_stopped)
+val macro-F1 0.7263  val acc 0.8000

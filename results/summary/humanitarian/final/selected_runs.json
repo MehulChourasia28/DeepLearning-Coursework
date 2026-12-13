@@ -1,0 +1,62 @@
+{
+  "majority": {
+    "experiment_id": "UCLGPU_B_majority_final_20261206T182535_5895eca5",
+    "seed": null,
+    "val_macro_f1": 0.1371955233706386,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_textcnn": {
+    "experiment_id": "UCLGPU_B_text_textcnn_seed0_final_20261206T182536_ed271006",
+    "seed": 0,
+    "val_macro_f1": 0.5258090928354624,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_textcnn_weighted_loss": {
+    "experiment_id": "UCLGPU_B_text_textcnn_weighted_loss_seed1_final_20261206T182648_8fa0a9b2",
+    "seed": 1,
+    "val_macro_f1": 0.6024523631945519,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "text_bilstm": {
+    "experiment_id": "UCLGPU_B_text_bilstm_seed0_final_20261206T182611_0f17bb65",
+    "seed": 0,
+    "val_macro_f1": 0.618441152402178,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "image": {
+    "experiment_id": "UCLGPU_B_image_seed0_final_20261206T182541_5df6b72b",
+    "seed": 0,
+    "val_macro_f1": 0.5865253060543848,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "image_weighted_loss": {
+    "experiment_id": "UCLGPU_B_image_weighted_loss_seed1_final_20261206T182653_9fcff31e",
+    "seed": 1,
+    "val_macro_f1": 0.555081542001316,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn": {
+    "experiment_id": "UCLGPU_B_fusion_textcnn_seed1_final_20261206T182635_5d5865f4",
+    "seed": 1,
+    "val_macro_f1": 0.6726887179590325,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn_weighted_loss": {
+    "experiment_id": "UCLGPU_B_fusion_textcnn_weighted_loss_seed2_final_20261206T182730_e92d2dfb",
+    "seed": 2,
+    "val_macro_f1": 0.6953528244606855,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_textcnn_weighted_sampler": {
+    "experiment_id": "UCLGPU_B_fusion_textcnn_weighted_sampler_seed2_final_20261206T182745_740ce2ef",
+    "seed": 2,
+    "val_macro_f1": 0.6851488715987595,
+    "rule": "median validation macro-F1 over seeds"
+  },
+  "fusion_bilstm": {
+    "experiment_id": "UCLGPU_B_fusion_bilstm_seed1_final_20261206T182710_dbd4e6c3",
+    "seed": 1,
+    "val_macro_f1": 0.6616943142515147,
+    "rule": "median validation macro-F1 over seeds"
+  }
+}

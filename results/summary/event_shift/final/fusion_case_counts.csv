@@ -1,0 +1,6 @@
+case,count
+all agree or all wrong,665
+helps: one unimodal wrong,277
+fails: one unimodal right,125
+fails: both unimodal right,24
+helps: both unimodal wrong,23

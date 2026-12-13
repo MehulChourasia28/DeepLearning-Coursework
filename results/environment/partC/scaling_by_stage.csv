@@ -1,0 +1,3 @@
+workflow_stage,runs,runtime_seconds,fixed_kwh,data_dependent_kwh,energy_kwh,fixed_share,scales_with
+development,1,120.35772544000064,0.0014837344008147,0.0,0.0014837344008147,1.0,"runs (debug/smoke tests, idle baseline): experiment-dependent, mostly fixed"
+part_c_extension,52,94.8019643760781,0.0005919527835268338,0.001644857802329062,0.0022368105858558956,0.26464144405876383,N x H x R of the extension
