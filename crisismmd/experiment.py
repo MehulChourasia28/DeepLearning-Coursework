@@ -1,13 +1,21 @@
-"""Helpers that connect the training scripts to the run logger (scripts/run_logger.py).
+"""Small helpers the scripts share, mostly to connect them to the run logger (scripts/run_logger.py).
 
 The logger uses paths relative to the repo root, so scripts call enter_repo_root() first.
 """
+import json
 import os
+import platform
+import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+RESULTS_DIR = REPO_ROOT / "results"
 LOG_ROOT = "logs/runs"  # relative so no home directory ends up in the logs
+# Run statuses that count as a finished run (anything else crashed or was interrupted)
+DONE = {"completed", "early-stopped"}
+
+# Names and boundary text copied into every run record
 TASK_NAMES = {"informative": "binary_informativeness", "humanitarian": "five_class_humanitarian",
               "event_shift": "binary_informativeness_event_shift"}
 TASK_PART = {"informative": "A", "humanitarian": "B", "event_shift": "C"}
@@ -23,6 +31,8 @@ EVAL_BOUNDARY = ("Loading the selected checkpoint, the test TSV and cached image
                  "predictions; excludes training (see evaluated_experiment_id). " + MACHINE_NOTE)
 
 
+# Paths and files
+
 def enter_repo_root():
     """cd to the repo root so the logger's relative paths and scripts.* imports work."""
     os.chdir(REPO_ROOT)
@@ -36,6 +46,29 @@ def relative(path):
     return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.name
 
 
+def write_json(path, obj):
+    """Write obj as indented JSON."""
+    Path(path).write_text(json.dumps(obj, indent=2, default=str) + "\n")
+
+
+def cpu_model():
+    """CPU model name on Linux, macOS or Windows."""
+    system = platform.system()
+    try:
+        if system == "Linux":
+            for line in Path("/proc/cpuinfo").read_text().splitlines():
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+        elif system == "Darwin":
+            return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                                  text=True, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return platform.processor() or platform.machine()
+
+
+# Naming used in run records and result tables
+
 def model_key(model, text_encoder=None, imbalance="none", sampling="shuffle"):
     """Config name like 'fusion_textcnn' or 'fusion_textcnn_weighted_loss'."""
     parts = [model] + ([text_encoder] if model in ("text", "fusion") and text_encoder else [])
@@ -47,6 +80,7 @@ def model_key(model, text_encoder=None, imbalance="none", sampling="shuffle"):
 
 
 def workflow_stage(part, run_type):
+    """Guidance workflow stage for a part and run type."""
     if str(part).upper().startswith("C"):
         return "part_c_extension"
     return "final_training" if run_type == "final" else "development"

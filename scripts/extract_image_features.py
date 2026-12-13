@@ -9,8 +9,8 @@ models reuse it. --log-run also records it as a group run so it counts in the en
   python scripts/extract_image_features.py --limit 64 --log-run --member ABC   # quick test
   python scripts/extract_image_features.py --log-run --member ABC              # all images
 """
-import contextlib
 import argparse
+import contextlib
 import csv
 import json
 import os
@@ -27,20 +27,25 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision.models import ResNet18_Weights, resnet18
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from crisismmd.tracking import cpu_model  # noqa: E402
+from crisismmd import experiment  # noqa: E402
+from crisismmd.data import DATA_ROOT  # noqa: E402
 
-DATA_ROOT = Path(__file__).resolve().parents[1] / "data" / "crisismmd"
 NAME = "resnet18_imagenet1k_v1"
 
 
 class ImageFiles(Dataset):
+    """The image files, decoded and resized for ResNet18."""
+
     def __init__(self, root, paths, transform):
+        """Images under root, loaded with the given transform."""
         self.root, self.paths, self.transform = root, paths, transform
 
     def __len__(self):
+        """Number of images."""
         return len(self.paths)
 
     def __getitem__(self, index):
+        """Load one image as RGB and transform it."""
         with Image.open(self.root / self.paths[index]) as image:
             return self.transform(image.convert("RGB"))
 
@@ -57,6 +62,7 @@ def required_images(root):
 
 
 def start_tracker(enabled, country):
+    """Start an offline CodeCarbon tracker if enabled and installed, else return None."""
     if not enabled:
         return None
     try:
@@ -72,6 +78,7 @@ def start_tracker(enabled, country):
 
 
 def main():
+    """Extract and cache the features for every image in the prepared splits."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", type=Path, default=DATA_ROOT)
     parser.add_argument("--out-dir", type=Path, default=None, help="default: <data-root>/features")
@@ -100,10 +107,10 @@ def main():
 
     weights = ResNet18_Weights.IMAGENET1K_V1
 
+    # Optional run record. Feature runs use F in place of the part, because every part shares the cache.
     suffix = f"_limit{args.limit}" if args.limit else ""
     logger = contextlib.nullcontext(None)
     if args.log_run:
-        from crisismmd import experiment
         experiment.enter_repo_root()
         from scripts.run_logger import RunLogger, new_run_config
         config = new_run_config(
@@ -144,12 +151,13 @@ def main():
         np.savez(out_dir / f"{NAME}{suffix}.npz", image=np.array(paths), features=features)
     if run is not None:
         print(run.describe())
+    # Metadata saved next to the cache
     metadata = {
         "encoder": "torchvision resnet18, ImageNet IMAGENET1K_V1 weights, fc removed, eval mode, frozen",
         "preprocessing": str(weights.transforms()),
         "num_images": len(paths), "feature_dim": int(features.shape[1]),
         "device": args.device,
-        "device_name": torch.cuda.get_device_name(0) if args.device.startswith("cuda") else cpu_model(),
+        "device_name": torch.cuda.get_device_name(0) if args.device.startswith("cuda") else experiment.cpu_model(),
         "batch_size": args.batch_size, "runtime_seconds": round(runtime, 2),
         "emissions_kgco2e": run.summary.get("emissions_kgco2e") if run is not None else emissions,
         "carbon_country": args.country if (tracker or run is not None) else None,

@@ -23,11 +23,14 @@ COLUMNS = ["experiment_id", "coursework_part", "workflow_stage", "run_type", "ac
 
 
 def records(pattern):
+    """Load the run records matching a glob into a DataFrame."""
     rows = [json.loads(Path(p).read_text()) for p in sorted(glob.glob(str(pattern)))]
-    return pd.DataFrame(rows, columns=None)[COLUMNS] if rows else pd.DataFrame(columns=COLUMNS)
+    return pd.DataFrame(rows)[COLUMNS] if rows else pd.DataFrame(columns=COLUMNS)
 
 
 def load(member):
+    """Load every source: UCL runs, superseded UCL runs and teammates' runs."""
+    # the ground-truth runs, then any superseded UCL runs, then each teammate's development runs
     sources = []
     ucl = records(REPO / "logs/runs" / f"{member}_*" / "summary.json")
     sources.append(("UCL RTX 4070 Ti SUPER: ground-truth runs (Parts A, B, C2)", "UCL RTX 4070 Ti SUPER", ucl))
@@ -47,7 +50,9 @@ def load(member):
 
 
 def table(sources):
+    """Totals per source, part and workflow stage, with subtotals and the group total."""
     rows = []
+    # one row per part and stage of each source, then a subtotal per source
     for name, hardware, d in sources:
         d = d.copy()
         for c in SUMS:
@@ -92,8 +97,8 @@ def ratios(sources):
 
 
 def markdown(out, r, method):
-    wh = lambda x: f"{1000 * x:.2f}"
-    g = lambda x: f"{1000 * x:.2f}"
+    """Write the boundary as a markdown report."""
+    wh = g = lambda x: f"{1000 * x:.2f}"  # kWh -> Wh and kgCO2e -> gCO2e
     sub = out[out.workflow_stage.isin(["SUBTOTAL", "TOTAL"])]
     lines = ["# Group environmental boundary", "",
              "Every computation from the first model-development run (guidance 1 and 4.2), on every machine. "
@@ -138,6 +143,7 @@ def markdown(out, r, method):
 
 
 def main():
+    """Build the boundary table and report."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--member", default="UCLGPU")
     p.add_argument("--method", type=Path, default=REPO / "templates/measurement_method.json")

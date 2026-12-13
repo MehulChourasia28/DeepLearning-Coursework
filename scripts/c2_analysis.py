@@ -18,13 +18,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import f1_score
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from compare_models import NAMES, load  # noqa: E402
+from compare_models import NAMES, experiment_f1, load  # noqa: E402
 
 BASELINE, CHANGE, ABLATION = "fusion_textcnn", "fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample"
 NAMES = {**NAMES, CHANGE: "Fusion + event-balanced sampling", ABLATION: "Fusion + uniform resampling",
@@ -33,18 +32,14 @@ ORDER = ["majority", "text_textcnn", "text_bilstm", "image", "image_event_balanc
          CHANGE, ABLATION, "fusion_bilstm"]
 
 
-def macro_f1(frame, mask=None):
-    labels = sorted(c[len("prob_"):] for c in frame.columns if c.startswith("prob_"))
-    f = frame if mask is None else frame[mask]
-    return f1_score(f["label"], f["pred"], average="macro", labels=labels)
-
-
 def per_seed(preds, model, mask_of=None):
-    return np.array([macro_f1(f, None if mask_of is None else mask_of(f))
+    """Macro-F1 of one model for each seed, in seed order (mask_of picks a subset of rows)."""
+    return np.array([experiment_f1(f if mask_of is None else f[mask_of(f)])
                      for _, f in sorted(preds[model].items(), key=lambda kv: (kv[0] is None, kv[0]))])
 
 
 def decision_rule(preds):
+    """Apply the pre-registered C2 rule and return the verdict with its numbers."""
     scores = {m: per_seed(preds, m) for m in (BASELINE, CHANGE, ABLATION)}
     stats = {m: {"mean": float(v.mean()), "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
                  "per_seed": [round(float(x), 4) for x in v]} for m, v in scores.items()}
@@ -67,6 +62,7 @@ def decision_rule(preds):
 
 
 def decision_markdown(d):
+    """Write the decision rule result as a markdown report."""
     s = d["configurations"]
     lines = ["# Part C2: pre-registered decision rule", "",
              f"Rule (fixed before any C2 training): {d['rule']}.", f"Metric: {d['metric']}.", "",
@@ -85,6 +81,7 @@ def decision_markdown(d):
 
 
 def sensitivity(preds, flagged_path):
+    """Re-score every model on Mexico without the flagged near-duplicate rows."""
     flagged = json.loads(flagged_path.read_text())
     # if the image features were flagged as degenerate, only trust the tweet and exact-copy flags
     usable = lambda reasons: [r for r in reasons if not (flagged.get("warning") and r.startswith("image_cosine"))]
@@ -107,6 +104,7 @@ def sensitivity(preds, flagged_path):
 
 
 def main():
+    """Run both analyses and write the outputs."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--member", default="UCLGPU")
     p.add_argument("--data-root", type=Path, default=REPO / "data/crisismmd")
@@ -115,6 +113,7 @@ def main():
     out = REPO / "results/summary/event_shift/final"
     out.mkdir(parents=True, exist_ok=True)
 
+    # 1. the pre-registered decision rule
     if all(m in preds for m in (BASELINE, CHANGE, ABLATION)):
         d = decision_rule(preds)
         (out / "decision_rule.json").write_text(json.dumps(d, indent=2) + "\n")
@@ -123,6 +122,7 @@ def main():
     else:
         print("decision rule skipped: baseline, change and ablation are not all present")
 
+    # 2. Mexico scores without the near-duplicate rows
     path = args.data_root / "prepared/event_shift/near_duplicates.json"
     if not path.exists():
         print(f"near-duplicate sensitivity skipped: {path} not found (run scripts/build_event_split.py)")

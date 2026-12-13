@@ -30,6 +30,8 @@ EVENT_SPLIT = {
 SPLITS = ("train", "valid", "test")
 
 
+# Reading the files made by prepare_crisismmd.py and extract_image_features.py
+
 def load_split(task, split, data_root=DATA_ROOT):
     """Read a prepared TSV as strings so the IDs don't get turned into numbers."""
     return pd.read_csv(Path(data_root) / "prepared" / task / f"{split}.tsv", sep="\t", dtype=str,
@@ -37,6 +39,7 @@ def load_split(task, split, data_root=DATA_ROOT):
 
 
 def load_image_features(path=DEFAULT_FEATURES):
+    """Return ({image path: row}, features array) from the cached .npz."""
     with np.load(path) as cache:
         paths, features = cache["image"].tolist(), cache["features"].astype(np.float32)
     return {p: i for i, p in enumerate(paths)}, features
@@ -48,6 +51,8 @@ def drop_missing_images(frame, image_index):
     return frame[keep].reset_index(drop=True), int((~keep).sum())
 
 
+# Turning rows into model inputs, and model outputs back into rows
+
 def encode_frame(frame, task, vocab, image_index, features, max_len):
     """Token ids, lengths, image features and labels for one split, in row order."""
     label_to_id = {label: i for i, label in enumerate(TASK_LABELS[task])}
@@ -56,8 +61,21 @@ def encode_frame(frame, task, vocab, image_index, features, max_len):
         tokens = torch.tensor([ids for ids, _ in encoded], dtype=torch.long)
         lengths = torch.tensor([length for _, length in encoded], dtype=torch.long)
     else:
+        # image-only and majority models ignore the text, but every batch must have the same
+        # four tensors, so they get a single dummy token per row
         tokens = torch.zeros((len(frame), 1), dtype=torch.long)
         lengths = torch.ones(len(frame), dtype=torch.long)
     image = torch.from_numpy(features[[image_index[p] for p in frame["image"]]])
     labels = torch.tensor([label_to_id[label] for label in frame["label"]], dtype=torch.long)
     return TensorDataset(tokens, lengths, image, labels)
+
+
+def predictions_frame(frame, split, labels, probs):
+    """Per-example predictions and class probabilities for one split (the predictions_*.csv files)."""
+    out = frame[["event_name", "tweet_id", "image_id", "image", "tweet_text", "label"]].copy()
+    out.insert(0, "split", split)
+    out["pred"] = [labels[i] for i in probs.argmax(1)]
+    out["correct"] = out["label"] == out["pred"]
+    for i, label in enumerate(labels):
+        out[f"prob_{label}"] = probs[:, i]
+    return out

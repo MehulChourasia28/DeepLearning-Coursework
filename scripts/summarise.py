@@ -24,10 +24,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.ticker import PercentFormatter  # noqa: E402
 
-from crisismmd import data, experiment, plotting, tracking  # noqa: E402
+from crisismmd import data, experiment, plotting  # noqa: E402
 from crisismmd.metrics import compute_metrics  # noqa: E402
 
-DONE = {"completed", "early-stopped"}
 ORDER = ["majority", "text", "image", "fusion"]
 SAMPLING_ORDER = ["shuffle", "event_balanced", "uniform_resample"]
 SAMPLING_NAMES = {"event_balanced": "event-balanced sampling", "uniform_resample": "uniform resampling"}
@@ -36,18 +35,16 @@ LITERATURE = {"informative": {"Text CNN": 0.808, "Image VGG16": 0.833, "Text + i
               "humanitarian": {"Text CNN": 0.704, "Image VGG16": 0.768, "Text + image fusion": 0.784}}
 
 
+# Loading the finished runs
+
 def config_key(run):
-    parts = [run["model"]]
-    if run.get("text_encoder"):
-        parts.append(run["text_encoder"])
-    if run.get("imbalance", "none") != "none":
-        parts.append(run["imbalance"])
-    if run.get("sampling", "shuffle") != "shuffle":
-        parts.append(run["sampling"])
-    return "_".join(parts)
+    """Key for a configuration, e.g. 'fusion_textcnn_weighted_loss'."""
+    return experiment.model_key(run["model"], run.get("text_encoder"), run.get("imbalance", "none"),
+                                run.get("sampling", "shuffle"))
 
 
 def config_label(run):
+    """Readable name for a configuration, e.g. 'Fusion (TextCNN) + weighted loss'."""
     name = {"majority": "Majority baseline", "text": "Text", "image": "Image", "fusion": "Fusion"}[run["model"]]
     if run.get("text_encoder"):
         name += " (" + {"textcnn": "TextCNN", "bilstm": "BiLSTM"}[run["text_encoder"]] + ")"
@@ -67,22 +64,18 @@ def load_logged_runs(log_root, task, run_type, member):
     runs = []
     for s in records:
         if (s.get("activity") != "training" or s.get("task") != task_name or s.get("run_type") != run_type
-                or s.get("run_status") not in DONE or not s.get("predictions_path")
-                or (member and not s["experiment_id"].startswith((f"{member}_", f"{member}-")))):
+                or s.get("run_status") not in experiment.DONE or not s.get("predictions_path")
+                or (member and not s["experiment_id"].startswith(f"{member}_"))):
             continue
         hp = s.get("hyperparameters") or {}
+        # validation metrics come from the training run, test metrics from its evaluation run (if any)
         train_dir = Path(s["predictions_path"]).parent
-        metrics = json.loads((train_dir / "metrics.json").read_text())
-        metrics = {"valid": metrics["valid"], **({"test": metrics["test"]} if "test" in metrics else {}),
-                   **({"majority_class": metrics["majority_class"]} if "majority_class" in metrics else {})}
+        metrics = {"valid": json.loads((train_dir / "metrics.json").read_text())["valid"]}
         ev = evals.get(s["experiment_id"])
         test_dir = train_dir
         if ev is not None:
             test_dir = Path(ev["predictions_path"]).parent
-            if (test_dir / "metrics.json").exists():
-                ev_metrics = json.loads((test_dir / "metrics.json").read_text())
-                if "test" in ev_metrics:
-                    metrics["test"] = ev_metrics["test"]
+            metrics["test"] = json.loads((test_dir / "metrics.json").read_text())["test"]
         runs.append({
             "experiment_id": s["experiment_id"], "model": s["model"].split("_")[0],
             "text_encoder": hp.get("text_encoder"), "imbalance": hp.get("imbalance") or "none",
@@ -92,12 +85,12 @@ def load_logged_runs(log_root, task, run_type, member):
             "run_time_s": s.get("runtime_seconds"),
             "energy_kwh": (s.get("energy_kwh") or 0) + ((ev or {}).get("energy_kwh") or 0),
             "emissions_kgco2e": (s.get("emissions_kgco2e") or 0) + ((ev or {}).get("emissions_kgco2e") or 0),
-            "member": s["experiment_id"].split("_")[0].split("-")[0],
             "dir": train_dir, "pred_dirs": {"valid": train_dir, "test": test_dir}, "metrics": metrics})
     return runs
 
 
 def load_runs(task, run_type, member):
+    """Load the task's runs, keeping only the latest per configuration and seed."""
     runs = load_logged_runs(experiment.LOG_ROOT, task, run_type, member)
     for run in runs:
         run["config_key"], run["config_label"] = config_key(run), config_label(run)
@@ -116,12 +109,15 @@ def load_runs(task, run_type, member):
                                                   SAMPLING_ORDER.index(r.get("sampling", "shuffle")), r["seed"] or 0))
 
 
+# Mean ± std tables
+
 def short_id(experiment_id):
     """Shorter run ID for figure titles (the CSVs keep the full one)."""
     return re.sub(r"_\d{8}T\d{6}_[0-9a-f]{8}$", "", experiment_id)
 
 
 def mean_std(values):
+    """Mean and sample std of the non-missing values."""
     values = [v for v in values if v is not None]
     if not values:
         return None, None
@@ -129,6 +125,7 @@ def mean_std(values):
 
 
 def fmt(mean, std, digits=3):
+    """Format as 'mean ± std', or a dash if missing."""
     return "—" if mean is None else f"{mean:.{digits}f} ± {std:.{digits}f}"
 
 
@@ -139,6 +136,7 @@ def median_run(runs):
 
 
 def summarise_config(runs, task, split):
+    """Mean ± std of every metric over one configuration's seeds."""
     first = runs[0]
     row = {"config": first["config_key"], "model": first["config_label"], "n_seeds": len(runs),
            "seeds": " ".join(str(r["seed"]) for r in runs),
@@ -166,6 +164,7 @@ def summarise_config(runs, task, split):
 
 
 def write_markdown(rows, task, split, path):
+    """Write the results table as markdown."""
     positive = data.POSITIVE_LABEL.get(task)
     header = ["Model", "Seeds", "Val macro-F1", f"{split.title()} macro-F1", f"{split.title()} accuracy",
               f"{split.title()} weighted-F1"]
@@ -200,6 +199,7 @@ def write_markdown(rows, task, split, path):
 
 
 def write_literature(rows, task, split, path):
+    """Compare our accuracy with Ofli et al. (2020)."""
     if task not in LITERATURE:
         path.write_text("# Literature comparison\n\nOfli et al. (2020) report the official random splits only; there "
                         "is no published number for this event split, so no literature row is given.\n", encoding="utf-8")
@@ -215,7 +215,10 @@ def write_literature(rows, task, split, path):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# Example figures: reading predictions and cleaning tweet text for display only
+
 def read_predictions(run, split):
+    """Load a run's saved predictions for one split."""
     return pd.read_csv(run["pred_dirs"][split] / f"predictions_{split}.csv", dtype={"tweet_id": str, "image_id": str})
 
 
@@ -229,6 +232,7 @@ def lenient_mojibake_fix(text):
 
 
 def repair_run(run):
+    """Re-decode one run of non-ASCII characters, or return it unchanged."""
     try:
         raw = b"".join(ch.encode("cp1252") if ch not in "\x81\x8d\x8f\x90\x9d" else ch.encode("latin-1")
                        for ch in run)
@@ -247,6 +251,7 @@ def repair_run(run):
 def mac_roman_fix(text):
     """Same idea for Mac Roman mojibake ('‚Ä¶' -> '…'), only where it round-trips cleanly."""
     def repair(match):
+        """Re-decode one match from Mac Roman, if it round-trips."""
         try:
             return match.group().encode("mac_roman").decode("utf-8")
         except UnicodeError:
@@ -255,6 +260,7 @@ def mac_roman_fix(text):
 
 
 def display_text(text, width=48, max_lines=5):
+    """Clean up and wrap a tweet for figures."""
     # leftovers where some bytes were lost upstream ('á½ 1', '·Ω 1', a lone '¬')
     text = re.sub("(?:á½|á¼|·Ω|·º).?[0-9A-Fa-f]", "", text)
     text = re.sub("¬(?=\\s)", "", text)
@@ -269,6 +275,8 @@ def display_text(text, width=48, max_lines=5):
     lines = textwrap.wrap(text.strip(), width)
     return "\n".join(lines[:max_lines]) + (" …" if len(lines) > max_lines else "")
 
+
+# Part A: test examples where fusion helps or fails
 
 def fusion_examples(selected, task, split, out_dir, fusion_key, data_root, per_side=3):
     """Pick examples where fusion helps or fails relative to the matching text-only and image-only runs."""
@@ -351,6 +359,8 @@ def example_grid(chosen, data_root, path, title, heading, heading_color, details
     plotting.save(fig, path)
 
 
+# Part B: how the imbalance interventions change each class
+
 def class_tradeoff(groups, task, split, out_dir, base_key, imbalance_key, data_root):
     """Per-class F1 and recall: plain cross-entropy vs the imbalance intervention (common vs rare classes)."""
     if base_key not in groups or imbalance_key not in groups:
@@ -376,7 +386,8 @@ def class_tradeoff(groups, task, split, out_dir, base_key, imbalance_key, data_r
         out_dir / "class_tradeoff.csv", index=False)
 
     plotting.apply_style()
-    colors = {"base": "#eda100", "imbalance": "#008300"}  # same colours as the energy figures
+    colors = {"base": plotting.MODEL_COLORS.get(base_key, plotting.SERIES[0]),
+              "imbalance": plotting.MODEL_COLORS.get(imbalance_key, plotting.SERIES[1])}
     names = {"base": groups[base_key][0]["config_label"], "imbalance": groups[imbalance_key][0]["config_label"]}
     fig, axes = plotting.plt.subplots(1, 2, figsize=(12, 0.7 * len(labels) + 1.8), sharey=True)
     y = np.arange(len(labels))
@@ -406,16 +417,15 @@ def class_tradeoff(groups, task, split, out_dir, base_key, imbalance_key, data_r
 
 
 # plain CE model -> its imbalance variants (Part B extras)
-INTERVENTION_PAIRS = [("text_textcnn", "text_textcnn_weighted_loss", "#a8441a"),
-                      ("image", "image_weighted_loss", "#0e7551"),
-                      ("fusion_textcnn", "fusion_textcnn_weighted_loss", "#008300"),
-                      ("fusion_textcnn", "fusion_textcnn_weighted_sampler", "#e34948")]
+INTERVENTION_PAIRS = [("text_textcnn", "text_textcnn_weighted_loss"), ("image", "image_weighted_loss"),
+                      ("fusion_textcnn", "fusion_textcnn_weighted_loss"),
+                      ("fusion_textcnn", "fusion_textcnn_weighted_sampler")]
 
 
 def class_tradeoff_all(groups, task, split, out_dir, data_root):
     """Per-class F1/recall change for every plain-CE model vs each of its interventions,
     to see if the rare-class gain is general or just one model."""
-    pairs = [(b, i, c) for b, i, c in INTERVENTION_PAIRS if b in groups and i in groups]
+    pairs = [(b, i, plotting.MODEL_COLORS[i]) for b, i in INTERVENTION_PAIRS if b in groups and i in groups]
     if len(pairs) < 2:
         return
     counts = data.load_split(task, "train", data_root)["label"].value_counts()
@@ -518,6 +528,8 @@ def error_examples(selected, task, split, out_dir, model_key, compare_key, data_
                                 if compare_label else "")))
 
 
+# Part C2: training event mix and the generalisation gap
+
 def training_composition(out_dir, data_root):
     """Part C2: share of each training event per epoch under plain/uniform sampling vs event balancing."""
     train = data.load_split("event_shift", "train", data_root)
@@ -562,6 +574,7 @@ def training_composition(out_dir, data_root):
 
 
 def subset_macro_f1(frame, labels):
+    """Macro-F1 over the given rows of a predictions frame."""
     ids = {label: i for i, label in enumerate(labels)}
     return compute_metrics(frame["label"].map(ids), frame["pred"].map(ids), labels)["macro_f1"]
 
@@ -638,11 +651,12 @@ def generalisation_gap(groups, out_dir, data_root, member):
 
 
 def main():
+    """Summarise one task's runs and make every table and figure."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
     parser.add_argument("--run-type", default="final", choices=["debug", "exploratory", "final"])
     parser.add_argument("--member", default=None, help="only include this member's runs")
-    parser.add_argument("--results-dir", type=Path, default=tracking.RESULTS_DIR)
+    parser.add_argument("--results-dir", type=Path, default=experiment.RESULTS_DIR)
     parser.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
     parser.add_argument("--fusion-config", default="fusion_textcnn",
                         help="fusion config used for the helps/fails examples (Part A)")
@@ -654,14 +668,16 @@ def main():
     args.results_dir, args.data_root = args.results_dir.resolve(), args.data_root.resolve()
     experiment.enter_repo_root()
 
+    # Reports on test once every run has a test evaluation, otherwise on validation
     runs = load_runs(args.task, args.run_type, args.member)
     if not runs:
         raise SystemExit(f"no completed {args.run_type} runs for task {args.task}")
     split = "test" if all("test" in r["metrics"] for r in runs) else "valid"
     out_dir = args.results_dir / "summary" / args.task / args.run_type
     out_dir.mkdir(parents=True, exist_ok=True)
-    print(f"{len(runs)} runs; reporting on the {split} split -> {tracking.portable(out_dir)}")
+    print(f"{len(runs)} runs; reporting on the {split} split -> {experiment.relative(out_dir)}")
 
+    # Tables: every run, then mean ± std per configuration
     groups = {}
     for run in runs:
         groups.setdefault(run["config_key"], []).append(run)
@@ -679,11 +695,12 @@ def main():
     pd.DataFrame(rows).to_csv(out_dir / "summary.csv", index=False)
     write_markdown(rows, args.task, split, out_dir / "summary.md")
     write_literature(rows, args.task, split, out_dir / "literature_comparison.md")
-    tracking.write_json(out_dir / "selected_runs.json",
-                        {key: {"experiment_id": run["experiment_id"], "seed": run["seed"],
-                               "val_macro_f1": run["metrics"]["valid"]["macro_f1"],
-                               "rule": "median validation macro-F1 over seeds"} for key, run in selected.items()})
+    experiment.write_json(out_dir / "selected_runs.json",
+                          {key: {"experiment_id": run["experiment_id"], "seed": run["seed"],
+                                 "val_macro_f1": run["metrics"]["valid"]["macro_f1"],
+                                 "rule": "median validation macro-F1 over seeds"} for key, run in selected.items()})
 
+    # Figures for every task: model comparison, then learning curves and confusion matrix per configuration
     majority = next((g for k, g in groups.items() if k == "majority"), None)
     learned = [(g[0]["config_label"], [r["metrics"][split]["macro_f1"] for r in g])
                for k, g in groups.items() if k != "majority"]
@@ -701,6 +718,7 @@ def main():
                                   f"{group[0]['config_label']} — {split} confusion matrix\n"
                                   f"{short_id(run['experiment_id'])} (seed {run['seed']}, median val macro-F1)",
                                   out_dir / f"confusion_{key}.png")
+    # Extra analyses for each part
     if args.task == "humanitarian":
         class_tradeoff(groups, args.task, split, out_dir, args.base_config, args.imbalance_config, args.data_root)
         class_tradeoff_all(groups, args.task, split, out_dir, args.data_root)

@@ -17,11 +17,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from crisismmd import experiment  # noqa: E402
 
 
-# file it under the part's own task
-PART_TASK = {"A": "binary_informativeness", "B": "five_class_humanitarian", "C": "binary_informativeness_event_shift"}
+# file it under the part's own task, e.g. B -> five_class_humanitarian
+PART_TASK = {part: experiment.TASK_NAMES[task] for task, part in experiment.TASK_PART.items()}
 
 
 def main():
+    """Record the machine's idle power for a fixed time with the run logger."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--part", default="A", help="coursework part to file the record under")
@@ -37,12 +38,12 @@ def main():
     experiment.enter_repo_root()
     from scripts.run_logger import RunLogger, new_run_config
 
+    task = args.task or PART_TASK.get(args.part.upper()[:1], "binary_informativeness")
     config = new_run_config("templates/idle_baseline_config.json", f"{args.member}_{args.part}_idle_baseline",
-                            coursework_part=args.part, task=args.task or PART_TASK.get(args.part.upper()[:1],
-                                                                                     "binary_informativeness"),
-                            baseline_seconds=args.seconds,
+                            coursework_part=args.part, task=task, baseline_seconds=args.seconds,
                             rerun_of=args.rerun_of, rerun_reason=args.rerun_reason)
     print(f"Measuring idle draw for {args.seconds} s: please don't use the computer...", flush=True)
+    # the script just sleeps while CodeCarbon measures the whole machine
     with RunLogger(config, root=experiment.LOG_ROOT) as run:
         time.sleep(run.config["baseline_seconds"])
     print(run.describe())

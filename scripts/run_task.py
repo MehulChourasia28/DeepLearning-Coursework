@@ -34,6 +34,7 @@ REPO = Path(__file__).resolve().parents[1]
 DONE = {"completed", "early-stopped"}
 FEATURES = REPO / "data" / "crisismmd" / "features" / "resnet18_imagenet1k_v1.npz"
 SEEDS = (0, 1, 2)
+# What each part runs: its models, any exploratory runs, and the analysis scripts at the end
 PLANS = {
     "informative": {
         "part": "A", "task_name": "binary_informativeness",
@@ -107,15 +108,20 @@ PLANS = {
 }
 
 
+# Small helpers, including reading the run records this member already has
+
 def now():
+    """UTC timestamp for file names."""
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def say(message):
+    """Print a timestamped progress line."""
     print(f"\n[{datetime.now().strftime('%H:%M:%S')}] {message}", flush=True)
 
 
 def records(member):
+    """Every run record with this member prefix."""
     out = []
     for p in sorted((REPO / "logs" / "runs").glob(f"{member}_*/summary.json")):
         try:
@@ -126,15 +132,20 @@ def records(member):
 
 
 def find(member, **match):
+    """Run records whose fields match all the given values."""
     return [r for r in records(member) if all(r.get(k) == v for k, v in match.items())]
 
 
 def git(*args):
+    """Run a git command in the repo and return its output."""
     return subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True).stdout.strip()
 
 
 class Pipeline:
+    """Runs every step of one part in order; runs that already finished are skipped."""
+
     def __init__(self, args):
+        """Set up the plan, paths and state for one part."""
         self.args = args
         self.plan = PLANS[args.task]
         self.part = self.plan["part"]
@@ -145,6 +156,8 @@ class Pipeline:
         self.child = None
         self.purpose_note = ""
         self.pipeline_log = REPO / "logs" / "pipeline" / f"{self.stamp}_part{self.part}.json"
+
+    # Running commands and keeping the pipeline log
 
     def run(self, label, cmd, required=True):
         """Run one step in its own process so CodeCarbon starts clean, and stream the output."""
@@ -169,9 +182,11 @@ class Pipeline:
         return code
 
     def py(self, script, *args):
+        """Command to run one of the scripts with this Python."""
         return [sys.executable, str(REPO / "scripts" / script), *map(str, args)]
 
     def save_log(self):
+        """Write the pipeline log of every step so far."""
         if self.args.dry_run:  # nothing actually ran
             return
         self.pipeline_log.parent.mkdir(parents=True, exist_ok=True)
@@ -198,7 +213,10 @@ class Pipeline:
         reason = last.get("failure_reason") or f"previous attempt ended with status {last.get('run_status')}"
         return ["--rerun-of", last["experiment_id"], "--rerun-reason", f"retry after failed run: {reason}"[:300]]
 
+    # Checks and machine facts before and after the runs
+
     def preflight(self):
+        """Check the GPU, data, environment and git state before any run."""
         say("Pre-flight checks")
         import torch
         problems, warnings = [], []
@@ -286,10 +304,10 @@ class Pipeline:
 
     def snapshot(self, when):
         """Machine facts at the start and end, to show nothing changed in between."""
-        out = REPO / "logs" / "machine" / f"{self.stamp}_part{self.part}_{when}.txt"
-        out.parent.mkdir(parents=True, exist_ok=True)
         if self.args.dry_run:
             return
+        out = REPO / "logs" / "machine" / f"{self.stamp}_part{self.part}_{when}.txt"
+        out.parent.mkdir(parents=True, exist_ok=True)
         sections = [("date (UTC)", ["date", "-u"]), ("hostname", ["hostname"]), ("uname", ["uname", "-a"]),
                     ("lscpu", ["lscpu"]), ("memory", ["free", "-g"]), ("nvidia-smi", ["nvidia-smi"]),
                     ("nvidia-smi -q (clocks, power, performance)",
@@ -311,6 +329,7 @@ class Pipeline:
         print(f"  machine snapshot -> {out.relative_to(REPO)}")
 
     def start_telemetry(self):
+        """Start gpu_telemetry.py in the background."""
         if self.args.dry_run or self.args.no_telemetry or self.args.device != "cuda":
             return
         path = REPO / "logs" / "telemetry" / f"gpu_{self.stamp}_part{self.part}.csv"
@@ -318,6 +337,7 @@ class Pipeline:
         print(f"  telemetry (1 Hz) -> {path.relative_to(REPO)}")
 
     def stop_telemetry(self):
+        """Stop the telemetry process if it's running."""
         if self.telemetry and self.telemetry.poll() is None:
             self.telemetry.send_signal(signal.SIGTERM)
             try:
@@ -325,7 +345,10 @@ class Pipeline:
             except subprocess.TimeoutExpired:
                 self.telemetry.kill()
 
+    # The pipeline steps (and train(), used by several of them); __call__ below runs them in order
+
     def idle_baseline(self):
+        """Measure the idle baseline, unless this part already has one."""
         done = [r for r in find(self.member, activity="idle_baseline", coursework_part=self.part)
                 if r.get("run_status") in DONE]
         if done and not self.args.redo_idle:
@@ -339,6 +362,7 @@ class Pipeline:
                                           *self.supersede_args(activity="idle_baseline", coursework_part=self.part)))
 
     def features(self):
+        """Make the feature cache, unless a logged one already exists."""
         meta = FEATURES.with_suffix(".json")
         if FEATURES.exists() and meta.exists():
             made_by = json.loads(meta.read_text()).get("run_logger_experiment_id") or ""
@@ -363,6 +387,7 @@ class Pipeline:
                          *self.supersede_args(activity="feature_extraction", run_type="final")))
 
     def train(self, key, model_args, seed, run_type, extra=(), label=None):
+        """Run one training configuration, skipping it if already done."""
         task_name = self.plan["task_name"]
         match = dict(activity="training", task=task_name, model=key, run_type=run_type)
         if key != "majority":
@@ -388,11 +413,13 @@ class Pipeline:
             self.run(label, self.py(*script))
 
     def smoke_tests(self):
+        """Short debug runs to check the code paths on this machine."""
         say("GPU smoke tests (debug: 10% of training data, 2 epochs)")
         for key, model_args in self.plan["smoke"]:
             self.train(key, model_args, 0, "debug", ["--fraction", "0.1", "--max-epochs", "2"], f"{key} smoke test")
 
     def exploratory(self):
+        """Seed-0 validation-only runs for the intervention choice."""
         runs = self.plan.get("exploratory", [])
         if not runs:
             return
@@ -401,6 +428,7 @@ class Pipeline:
             self.train(key, model_args, 0, "exploratory", label=f"{key} exploratory")
 
     def final_training(self):
+        """Every final configuration, seed by seed."""
         say("Final training")
         if self.plan["majority"]:
             self.train("majority", ["--model", "majority"], None, "final")
@@ -409,6 +437,7 @@ class Pipeline:
                 self.train(key, model_args, seed, "final")
 
     def evaluate_and_report(self):
+        """Select, evaluate on test, then build every table, figure and report."""
         m, part, task = self.member, self.part, self.args.task
         self.run("median-validation selection, then test evaluation",
                  self.py("evaluate_final.py", "--task", task, "--member", m, "--device", self.args.device))
@@ -429,6 +458,7 @@ class Pipeline:
         self.copy_checkpoints()
 
     def copy_checkpoints(self):
+        """Copy the selected runs' checkpoints into checkpoints/part<P>/."""
         selected = REPO / "results" / "summary" / self.args.task / "final" / "selected_runs.json"
         if self.args.dry_run or not selected.exists():
             return
@@ -441,6 +471,7 @@ class Pipeline:
         say(f"Selected (median-validation) checkpoints copied to {out.relative_to(REPO)}/")
 
     def __call__(self):
+        """Run every stage in order."""
         say(f"Part {self.part} ({self.args.task}) pipeline, member prefix {self.member}, stamp {self.stamp}"
             + ("  [DRY RUN]" if self.args.dry_run else ""))
         self.preflight()
@@ -473,6 +504,7 @@ class Pipeline:
 
 
 def main():
+    """Parse the options and run the pipeline for one part."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True, choices=list(PLANS))
     parser.add_argument("--member", default=os.environ.get("CRISISMMD_MEMBER", "UCLGPU"),

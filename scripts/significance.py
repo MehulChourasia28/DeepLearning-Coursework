@@ -21,7 +21,6 @@ from scipy.stats import binomtest  # noqa: E402
 
 from crisismmd import experiment  # noqa: E402
 
-DONE = {"completed", "early-stopped"}
 NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
          "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
          "text_textcnn_weighted_loss": "Text (TextCNN) + weighted loss", "image_weighted_loss": "Image + weighted loss",
@@ -95,7 +94,7 @@ def load_predictions(member, task_name):
     for p in sorted(Path(experiment.LOG_ROOT).glob(f"{member}_*/summary.json")):
         runs[p.parent.name] = json.loads(p.read_text())
     finals = {k: r for k, r in runs.items() if r.get("activity") == "training" and r.get("run_type") == "final"
-              and r.get("run_status") in DONE and r.get("task") == task_name}
+              and r.get("run_status") in experiment.DONE and r.get("task") == task_name}
     evals = sorted((r for r in runs.values() if r.get("activity") == "evaluation" and r.get("run_status") == "completed"
                     and r.get("evaluated_experiment_id") in finals), key=lambda r: r.get("started_at") or "")
     out = {}
@@ -114,6 +113,7 @@ def fmt_p(p, resamples):
 
 
 def holm(pvalues):
+    """Holm-Bonferroni adjusted p-values."""
     order = np.argsort(pvalues)
     adjusted, running = np.empty(len(pvalues)), 0.0
     for rank, i in enumerate(order):
@@ -123,6 +123,7 @@ def holm(pvalues):
 
 
 def main():
+    """Run every comparison for one task and write the tables."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True)
     parser.add_argument("--member", required=True)
@@ -143,6 +144,7 @@ def main():
     for model, base, question, family in comparisons:
         if model not in preds or base not in preds:
             continue
+        # line up both models' predictions on the same test rows, seed by seed
         seeds = sorted(set(preds[model]) & set(preds[base]))
         ref = preds[model][seeds[0]][["image_id", "label"]].reset_index(drop=True)
         labels_all = sorted(set(ref.label))
@@ -155,6 +157,7 @@ def main():
             assert (a.label.to_numpy() == ref.label.to_numpy()).all() and (b.label.to_numpy() == ref.label.to_numpy()).all()
             pairs.append((a.pred.map(code).fillna(-1).astype(int).to_numpy(),
                           b.pred.map(code).fillna(-1).astype(int).to_numpy()))
+        # observed difference, then the paired bootstrap (both models resampled on the same rows)
         n, labels = len(y), list(range(len(labels_all)))
         full = np.arange(n)[None, :]
         observed = np.mean([macro_f1_batch(y, pa, full, labels)[0] - macro_f1_batch(y, pb, full, labels)[0]
@@ -166,6 +169,7 @@ def main():
                                   for pa, pb in pairs], axis=0))
         diffs = np.concatenate(diffs)
         p_boot = min(1.0, 2 * min((diffs <= 0).mean(), (diffs >= 0).mean()))
+        # McNemar's exact test: rows only one of the two models got right
         mcnemar = []
         for pa, pb in pairs:
             only_a, only_b = int(((pa == y) & (pb != y)).sum()), int(((pa != y) & (pb == y)).sum())
@@ -180,12 +184,13 @@ def main():
             "mcnemar_p_per_seed": ";".join(f"{m[2]:.3g}" for m in mcnemar)})
     if not rows:
         raise SystemExit("No comparison had predictions for both models")
+    # Holm correction, then the CSV and markdown tables
     table = pd.DataFrame(rows)
     table["p_holm"] = np.nan
     for family, idx in table.groupby("family").groups.items():  # Holm within each family
         table.loc[idx, "p_holm"] = holm(table.loc[idx, "p_bootstrap"].to_numpy())
     table["significant_5pct_holm"] = table.p_holm < 0.05
-    out = experiment.REPO_ROOT / "results" / "summary" / args.task / "final"
+    out = experiment.RESULTS_DIR / "summary" / args.task / "final"
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "significance.csv", index=False)
 
@@ -213,6 +218,7 @@ def main():
 
 
 def row_line(r, resamples):
+    """One markdown table row for a comparison."""
     verdict = ("significant" if r.significant_5pct_holm else "not significant") + " at 5%"
     return (f"| {NAMES.get(r.model, r.model)} vs {NAMES.get(r.baseline, r.baseline)} | "
             f"{100 * r.delta_macro_f1:+.1f} | [{100 * r.ci95_low:+.1f}, {100 * r.ci95_high:+.1f}] | "

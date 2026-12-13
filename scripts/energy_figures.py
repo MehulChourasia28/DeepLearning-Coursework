@@ -27,24 +27,15 @@ NAMES = {
     "image": "Image only (ResNet18)", "fusion_textcnn": "Fusion (TextCNN + image)",
     "fusion_bilstm": "Fusion (BiLSTM + image)",
 }
-# one colour per model across all figures, matching the Part A notebook
-MODEL_COLORS = {
-    "majority": "#2a78d6", "text_textcnn": "#eb6834", "image": "#1baf7a", "fusion_textcnn": "#eda100",
-    "fusion_bilstm": "#e87ba4", "text_bilstm": "#6250d6", "fusion_textcnn_weighted_loss": "#008300",
-    "fusion_textcnn_weighted_sampler": "#e34948",
-    # Part B: weighted loss gets a darker shade of the modality's colour
-    "text_textcnn_weighted_loss": "#a8441a", "image_weighted_loss": "#0e7551",
-    # Part C2 reuses the Part B intervention/sampler colours
-    "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
-    "image_event_balanced": "#0e7551",
-}
 SUFFIXES = (("_weighted_loss", " + weighted loss"), ("_weighted_sampler", " + weighted sampler"),
             ("_event_balanced", " + event-balanced sampling"), ("_uniform_resample", " + uniform resampling"))
 STAGES = ["development", "final_training", "evaluation", "part_c_extension", "artefact_production"]
-DONE = {"completed", "early-stopped"}
 
+
+# Names and order of the models in the figures
 
 def display_name(key):
+    """Readable model name, including any intervention suffix."""
     for suffix, text in SUFFIXES:
         if key.endswith(suffix):
             return NAMES.get(key[: -len(suffix)], key[: -len(suffix)]) + text
@@ -52,6 +43,7 @@ def display_name(key):
 
 
 def model_order(key):
+    """Sort key: base models in a fixed order, each followed by its variants."""
     base = ["majority", "text_textcnn", "text_bilstm", "image", "fusion_textcnn", "fusion_bilstm"]
     stem, rank = key, 0
     for i, (suffix, _) in enumerate(SUFFIXES, 1):
@@ -61,6 +53,7 @@ def model_order(key):
 
 
 def main():
+    """Make the energy figures and indicators table for one part."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", required=True, help="coursework part, e.g. A or B")
     parser.add_argument("--run-log", default="logs/run_log.csv")
@@ -73,9 +66,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     plotting.apply_style()
 
+    # every record of this part from the run log (built by aggregate_runs.py)
     log = pd.read_csv(args.run_log, dtype={"experiment_id": str, "evaluated_experiment_id": str})
     if args.member:
-        log = log[log["experiment_id"].str.startswith((f"{args.member}_", f"{args.member}-"))]
+        log = log[log["experiment_id"].str.startswith(f"{args.member}_")]
     part = log[log["coursework_part"].astype(str) == args.part].set_index("experiment_id")
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")
@@ -112,7 +106,8 @@ def main():
     plotting.save(fig, out / "energy_by_stage.png")
 
     # per-model energy = final training run + its test evaluation, per seed
-    train = part[(part["activity"] == "training") & (part["run_type"] == "final") & part["run_status"].isin(DONE)]
+    train = part[(part["activity"] == "training") & (part["run_type"] == "final")
+                 & part["run_status"].isin(experiment.DONE)]
     evals = part[(part["activity"] == "evaluation") & (part["run_status"] == "completed")]
     evals = evals.reset_index().drop_duplicates("evaluated_experiment_id", keep="last").set_index("evaluated_experiment_id")
     rows = []
@@ -138,8 +133,8 @@ def main():
         measured_s=("measured_s", "mean"), total_energy=("energy_kwh", "sum"))
     per_model = per_model.loc[sorted(per_model.index, key=model_order)]
     keys = list(per_model.index)
-    spare = iter(c for c in plotting.SERIES if c not in MODEL_COLORS.values())
-    colors = {k: MODEL_COLORS.get(k) or next(spare, plotting.MUTED) for k in keys}
+    spare = iter(c for c in plotting.SERIES if c not in plotting.MODEL_COLORS.values())
+    colors = {k: plotting.MODEL_COLORS.get(k) or next(spare, plotting.MUTED) for k in keys}
     names = [display_name(k) for k in keys]
     y = np.arange(len(keys))
 
@@ -169,9 +164,10 @@ def main():
 
     # figure 3: energy by component, next to what the idle machine would use
     cpu_name = per_seed["cpu_model"].iloc[0]
-    idle_runs = part[(part["activity"] == "idle_baseline") & part["run_status"].isin(DONE)]
+    idle_runs = part[(part["activity"] == "idle_baseline") & part["run_status"].isin(experiment.DONE)]
     if idle_runs.empty:  # baseline might be under another part
-        idle_runs = log[(log["activity"] == "idle_baseline") & log["run_status"].isin(DONE)].set_index("experiment_id")
+        idle_runs = log[(log["activity"] == "idle_baseline")
+                        & log["run_status"].isin(experiment.DONE)].set_index("experiment_id")
     idle_runs = idle_runs[idle_runs["cpu_model"] == cpu_name].sort_values("started_at")
     idle = idle_runs.iloc[-1] if not idle_runs.empty else None
     if idle is None:

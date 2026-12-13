@@ -25,21 +25,21 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from crisismmd import data  # noqa: E402
+from crisismmd.experiment import RESULTS_DIR, write_json  # noqa: E402
 from crisismmd.text import normalise, tokenize  # noqa: E402
-from crisismmd.tracking import write_json  # noqa: E402
 
-EXPECTED = {"train": 10399, "valid": 1195, "test": 1114}
+EXPECTED = {"train": 10399, "valid": 1195, "test": 1114}  # rows per split given in the brief
 PAIRS = [("train", "valid"), ("train", "test"), ("valid", "test")]
+# Near-duplicate thresholds, both fixed before any C2 training; LEVELS are reported as a sensitivity check
+TEXT_JACCARD = 0.8
+IMAGE_COSINE = 0.95
+LEVELS = {"text_jaccard": (0.7, 0.8, 0.9), "image_cosine": (0.90, 0.95, 0.98)}
 
 
 def overlap(frames, column, a, b):
+    """IDs shared between two splits, with up to ten examples."""
     shared = sorted(set(frames[a][column]) & set(frames[b][column]))
     return {"count": len(shared), "examples": shared[:10]}
-
-
-TEXT_JACCARD = 0.8    # both thresholds fixed before any C2 training
-IMAGE_COSINE = 0.95
-LEVELS = {"text_jaccard": (0.7, 0.8, 0.9), "image_cosine": (0.90, 0.95, 0.98)}
 
 
 def best_text_match(later, earlier):
@@ -47,6 +47,7 @@ def best_text_match(later, earlier):
     from scipy import sparse
     vocab = {}
     def matrix(frame):
+        """Sparse row x token matrix of which tokens each tweet contains."""
         rows, cols = [], []
         for i, text in enumerate(frame["tweet_text"]):
             for token in set(tokenize(text)):
@@ -113,9 +114,10 @@ def near_duplicates(frames, features):
 
 
 def main():
+    """Build the event split, run the overlap checks and write the report."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", type=Path, default=data.DATA_ROOT)
-    parser.add_argument("--report-dir", type=Path, default=Path(__file__).resolve().parents[1] / "results" / "partC",
+    parser.add_argument("--report-dir", type=Path, default=RESULTS_DIR / "partC",
                         help="where the in-repo copy of the split report goes (default results/partC/)")
     parser.add_argument("--features", type=Path, default=None,
                         help="cached image features for the near-duplicate image check "
@@ -123,6 +125,8 @@ def main():
     parser.add_argument("--drop-overlap", action="store_true",
                         help="remove valid/test rows sharing tweet text or image content with an earlier split")
     args = parser.parse_args()
+
+    # Pool Part A's official splits, then regroup the rows by event
     source = pd.concat([data.load_split("informative", split, args.data_root).assign(official_split=split)
                         for split in data.SPLITS], ignore_index=True)
     known = {event for events in data.EVENT_SPLIT.values() for event in events}
@@ -130,6 +134,7 @@ def main():
     if unknown:
         raise SystemExit(f"events not assigned to any split: {unknown}")
 
+    # Exact-copy keys (image file hash, normalised tweet text), then exact overlap between the new splits
     hashes = json.loads((args.data_root / "image_sha256.json").read_text())
     source["image_sha256"] = source["image"].map(hashes)
     if source["image_sha256"].isna().any():
@@ -142,6 +147,7 @@ def main():
                               for column in ("tweet_id", "image_id", "image", "image_sha256", "text_norm")}
               for a, b in PAIRS}
 
+    # Near duplicates: similar tweet text, or very similar image features
     feature_path = args.features or args.data_root / "features" / "resnet18_imagenet1k_v1.npz"
     features = None
     if feature_path.exists():
@@ -161,6 +167,7 @@ def main():
                        "near-duplicate results")
             print(f"WARNING: {warning}")
 
+    # Optionally drop valid/test rows that copy an earlier split (off for the runs we report)
     dropped = {}
     if args.drop_overlap:
         for later, earlier in (("valid", ["train"]), ("test", ["train", "valid"])):
@@ -170,6 +177,7 @@ def main():
             dropped[later] = int(mask.sum())
             frames[later] = frames[later][~mask].reset_index(drop=True)
 
+    # Write the split TSVs and the report (one copy next to the data, one in results/partC/)
     out_dir = args.data_root / "prepared" / "event_shift"
     out_dir.mkdir(parents=True, exist_ok=True)
     columns = [c for c in source.columns if c not in ("image_sha256", "text_norm")]
@@ -206,6 +214,7 @@ def main():
         write_json(folder / ("split_report.json" if folder == out_dir else "event_split_report.json"), report)
         write_json(folder / "near_duplicates.json", flagged_out)
 
+    # Console summary
     print(f"{'split':6s} {'rows':>6s}  brief   events")
     for split, frame in frames.items():
         print(f"{split:6s} {len(frame):6,d} {'  ok  ' if report['matches_brief'][split] else ' DIFF '}  "
@@ -232,9 +241,11 @@ def main():
 class _Lookup:
     """Stack the cached features for a list of image paths (KeyError if one is missing)."""
     def __init__(self, mapping):
+        """Wrap a {image path: feature vector} dict."""
         self.mapping = mapping
 
     def __getitem__(self, paths):
+        """Stack the features for a list of image paths."""
         return np.stack([self.mapping[p] for p in paths])
 
 

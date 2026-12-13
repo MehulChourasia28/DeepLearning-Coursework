@@ -16,6 +16,8 @@ from scripts.run_logger import RunLogger, new_run_config
 METHOD = json.loads(Path("templates/measurement_method.json").read_text())
 
 
+# Stand-ins for CodeCarbon, so the tests run fast and measure nothing
+
 def fake_hardware(cpu_mode):
     """Objects with the same class names/attributes CodeCarbon's hardware uses."""
     CPU = type("CPU", (), {})
@@ -28,8 +30,12 @@ def fake_hardware(cpu_mode):
 
 
 def fake_tracker_class(cpu_mode="intel_rapl", cpu=0.004, gpu=0.005, ram=0.001, record=None):
+    """Stand-in for CodeCarbon's tracker with fixed energy values."""
     class FakeTracker:
+        """Reports fixed energy values instead of measuring anything."""
+
         def __init__(self, **kwargs):
+            """Record the tracker options and prepare fake totals."""
             if record is not None:
                 record.update(kwargs)
             intensity = kwargs["force_carbon_intensity_g_co2e_kwh"]
@@ -44,16 +50,21 @@ def fake_tracker_class(cpu_mode="intel_rapl", cpu=0.004, gpu=0.005, ram=0.001, r
             )
 
         def start(self):
+            """Nothing to start."""
             pass
 
         def stop(self):
+            """Return the fake emissions total."""
             return self.final_emissions_data.emissions
     return FakeTracker
 
 
-@patch("scripts.run_logger.torch.cuda.is_available", return_value=False)
+@patch("scripts.run_logger.torch.cuda.is_available", return_value=False)  # same result with or without a GPU
 class RunLoggerTests(unittest.TestCase):
+    """The run logger with a fake CodeCarbon tracker, on a pretend CPU-only machine."""
+
     def setUp(self):
+        """Temporary run folder and a fresh config."""
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
@@ -61,9 +72,11 @@ class RunLoggerTests(unittest.TestCase):
         self.config["experiment_id"] = "logging_test"
 
     def read_summary(self, experiment_id="logging_test"):
+        """Load a run's summary.json."""
         return json.loads((self.root / experiment_id / "summary.json").read_text())
 
     def test_epoch_curves_lr_selection_and_early_stop(self, _):
+        """Epochs, learning rate, best epoch and early stop are recorded."""
         optimizer = torch.optim.SGD([torch.nn.Parameter(torch.zeros(1))], lr=0.1)
         with RunLogger(self.config, self.root, track_energy=False) as run:
             run.log_batch(0.8, optimizer, epoch=1, batch=1, examples=4)
@@ -89,6 +102,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertIn("Loss/valid_epoch", events.Tags()["scalars"])
 
     def test_failure_reclassifies_run_type_and_preserves_record(self, _):
+        """A crash marks the run failed but keeps the record."""
         with self.assertRaisesRegex(RuntimeError, "example failure"):
             with RunLogger(self.config, self.root, track_energy=False) as run:
                 run.progress(epoch=1, batch=2, examples=3)
@@ -104,6 +118,7 @@ class RunLoggerTests(unittest.TestCase):
                 pass
 
     def test_interruption_and_test_guard(self, _):
+        """Ctrl-C marks the run interrupted, and a non-final run refuses test metrics."""
         self.config["run_type"] = "exploratory"
         with self.assertRaises(KeyboardInterrupt):
             with RunLogger(self.config, self.root, track_energy=False) as run:
@@ -117,6 +132,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertIsNone(summary["test_macro_f1"])
 
     def test_config_validation(self, _):
+        """Invalid config values are rejected."""
         for key, value in (("workflow_stage", "training"), ("run_type", "pilot"),
                            ("measurement_boundary", "")):
             config = dict(self.config, **{key: value})
@@ -127,6 +143,7 @@ class RunLoggerTests(unittest.TestCase):
             RunLogger(dict(self.config, carbon_intensity_gco2e_per_kwh=50), self.root, track_energy=False)
 
     def test_new_run_config(self, _):
+        """Every new config gets a unique experiment ID."""
         a = new_run_config("templates/run_config.json", "A_test", seed=1)
         b = new_run_config("templates/run_config.json", "A_test", seed=1)
         self.assertNotEqual(a["experiment_id"], b["experiment_id"])
@@ -136,6 +153,7 @@ class RunLoggerTests(unittest.TestCase):
             new_run_config("templates/run_config.json", "A_test", sede=1)
 
     def test_measured_energy_uncertainty_and_intensity(self, _):
+        """Measured energy, uncertainty range and carbon intensity are right."""
         options = {}
         self.config["activity"] = "feature_extraction"
         with patch("codecarbon.OfflineEmissionsTracker", fake_tracker_class(record=options)):
@@ -165,6 +183,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertEqual(s["carbon_intensity_type"], "national_12_month_average")
 
     def test_estimated_cpu_widens_range_and_is_declared(self, _):
+        """Estimated CPU energy widens the range and is declared."""
         with patch("codecarbon.OfflineEmissionsTracker", fake_tracker_class(cpu_mode="cpu_load")):
             with RunLogger(self.config, self.root):
                 pass
@@ -175,6 +194,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertAlmostEqual(s["energy_kwh_high"], (0.004 * 2.0 + 0.005 * 1.05 + 0.001) * 1.25)
 
     def test_evaluation_must_link_to_training_run(self, _):
+        """An evaluation without a training run ID is rejected."""
         evaluation = json.loads(Path("templates/evaluation_config.json").read_text())
         evaluation["experiment_id"] = "eval_test"
         with self.assertRaisesRegex(ValueError, "evaluated_experiment_id"):
@@ -189,6 +209,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertEqual(self.read_summary("eval_test")["test_macro_f1"], 0.75)
 
     def test_aggregate_tables(self, _):
+        """Each run is counted once in the aggregate tables."""
         optimizer = torch.optim.SGD([torch.nn.Parameter(torch.zeros(1))], lr=0.1)
         evaluation = json.loads(Path("templates/evaluation_config.json").read_text())
         for seed, (val, test, cpu) in enumerate([(0.70, 0.68, 0.004), (0.72, 0.70, 0.006)]):
@@ -228,6 +249,7 @@ class RunLoggerTests(unittest.TestCase):
         self.assertAlmostEqual(float(models[0]["test_f1_per_kwh"]), 0.69 / 0.022)
 
     def test_live_energy_events_and_interval_power(self, _):
+        """Live energy samples reach TensorBoard with interval power."""
         from torch.utils.tensorboard import SummaryWriter
         from scripts.energy_tensorboard import TensorBoardEnergyOutput
 
@@ -235,6 +257,7 @@ class RunLoggerTests(unittest.TestCase):
         self.addCleanup(writer.close)
         output = TensorBoardEnergyOutput(writer, self.root / "energy_timeseries.csv")
         def sample(duration, scale):
+            """Fake CodeCarbon measurement."""
             return SimpleNamespace(duration=duration, energy_consumed=0.01*scale,
                                    cpu_energy=0.006*scale, gpu_energy=0.003*scale,
                                    ram_energy=0.001*scale, emissions=0.002*scale,

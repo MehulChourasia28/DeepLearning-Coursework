@@ -46,6 +46,7 @@ ENERGY_KEYS = ["energy_kwh", "energy_kwh_low", "energy_kwh_high",
 
 
 def load_runs(root):
+    """Load every summary.json under root, oldest run first."""
     runs = []
     for path in sorted(Path(root).glob("*/summary.json")):
         runs.append(json.loads(path.read_text()))
@@ -53,17 +54,20 @@ def load_runs(root):
 
 
 def _cell(value):
+    """Format a value for the CSV (lists and dicts as JSON, None as empty)."""
     if isinstance(value, (dict, list)):
         return json.dumps(value)
     return "" if value is None else value
 
 
 def _sum(runs, key):
+    """Sum a field over runs, skipping missing values."""
     values = [r.get(key) for r in runs]
     return sum(v for v in values if v is not None)
 
 
 def _mean_std(values):
+    """Mean and sample std of the non-missing values."""
     values = [v for v in values if v is not None]
     if not values:
         return None, None
@@ -71,6 +75,7 @@ def _mean_std(values):
 
 
 def write_csv(path, rows, columns):
+    """Write rows to a CSV with the given columns."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
@@ -79,9 +84,11 @@ def write_csv(path, rows, columns):
 
 
 def aggregate(root="logs/runs", out="logs"):
+    """Write the run log and summary tables, and return the aggregate summary."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     runs = load_runs(root)
+    # runs that crashed or have no energy reading are kept, but flagged
     warnings = []
     for r in runs:
         if r.get("run_status") in {"registered", "running"}:
@@ -158,6 +165,7 @@ def aggregate(root="logs/runs", out="logs"):
     write_csv(out / "model_summary.csv", model_rows, list(model_rows[0]) if model_rows else
               ["coursework_part", "task", "model"])
 
+    # overall totals (aggregate_summary.json)
     failed_energy = _sum([r for r in runs if r.get("run_type") == "failed"], "energy_kwh")
     # Guidance 4.3 wasted-compute ratio. The denominator is every training run, whatever its run type
     training_energy = _sum([r for r in runs if r.get("activity") == "training"], "energy_kwh")
@@ -188,6 +196,7 @@ def member_of(run):
 
 
 def main():
+    """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default="logs/runs")
     parser.add_argument("--out", default="logs")

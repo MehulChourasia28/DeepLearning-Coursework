@@ -22,6 +22,7 @@ import textwrap
 from pathlib import Path
 
 import pandas as pd
+from sklearn.metrics import f1_score
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -30,7 +31,6 @@ sys.path.insert(0, str(REPO / "scripts"))
 from crisismmd import experiment, plotting  # noqa: E402
 from summarise import display_text  # noqa: E402
 
-PARTS = {"informative": "A", "humanitarian": "B", "event_shift": "C"}
 NAMES = {"majority": "Majority", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
          "image": "Image", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
          "text_textcnn_weighted_loss": "Text + weighted loss", "image_weighted_loss": "Image + weighted loss",
@@ -46,12 +46,15 @@ GOOD, BAD = plotting.SERIES[0], plotting.SERIES[1]
 
 
 def short(label):
+    """Short display name for a class label."""
     return SHORT.get(label, label.replace("_", " "))
 
 
+# Loading the test predictions and lining the models up example by example
+
 def load(task, member, data_root):
     """Test predictions of every final run, per model and seed, plus each model's selected run."""
-    part = PARTS[task]
+    part = experiment.TASK_PART[task]
     task_name = experiment.TASK_NAMES[task]
     selection = json.loads((REPO / f"results/selection/part{part}_{task}_median_validation_selection.json")
                            .read_text())["runs"]
@@ -74,7 +77,7 @@ def load(task, member, data_root):
 
 
 def experiment_f1(frame):
-    from sklearn.metrics import f1_score
+    """Macro-F1 of one run's test predictions (classes taken from the prob_* columns)."""
     labels = sorted(c[len("prob_"):] for c in frame.columns if c.startswith("prob_"))
     return f1_score(frame["label"], frame["pred"], average="macro", labels=labels)
 
@@ -96,7 +99,10 @@ def table(models, preds, selected_seed):
     return out
 
 
+# Choosing and drawing the examples
+
 def pick(frame, models, n, how, seed):
+    """Pick examples where A is right and B wrong, the reverse, and both wrong."""
     a, b = models[:2]
     na, nb = NAMES.get(a, a), NAMES.get(b, b)
     groups = [(f"{na} right, {nb} wrong", frame[frame[f"{a}__right"] & ~frame[f"{b}__right"]], GOOD,
@@ -124,6 +130,7 @@ def heading(group, models):
 
 
 def draw(sections, models, data_root, path, title, columns):
+    """Draw the chosen examples as a grid of image panels with captions."""
     from PIL import Image
     plotting.apply_style()
     panels = [(heading(name, models) if name else f"{k + 1}. {row['event_name'].replace('_', ' ')}", color, row)
@@ -168,10 +175,11 @@ def draw(sections, models, data_root, path, title, columns):
 
 
 def main():
+    """Choose the test examples for two models (or one class) and draw them."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--task", required=True, choices=sorted(PARTS))
+    p.add_argument("--task", required=True, choices=sorted(experiment.TASK_PART))
     p.add_argument("--models", nargs="+", help="model keys, e.g. fusion_textcnn image (default: best vs worst)")
-    p.add_argument("--class", dest="label", help="show every test example of this class instead")
+    p.add_argument("--class", dest="label", help="show the test examples of this class instead (at most 12)")
     p.add_argument("--n", type=int, default=3, help="examples per group in compare mode (default 3)")
     p.add_argument("--pick", choices=["clearest", "random"], default="clearest",
                    help="clearest = largest confidence gap (default); random = a random sample (see --seed)")
@@ -181,6 +189,7 @@ def main():
     p.add_argument("--name", help="output file name (without extension)")
     args = p.parse_args()
 
+    # By default compare the best and worst learned models (mean test macro-F1)
     preds, selected_seed, macro = load(args.task, args.member, args.data_root)
     learned = sorted((m for m in preds if m != "majority"), key=lambda m: macro[m], reverse=True)
     models = args.models or [learned[0], learned[-1]]
@@ -194,17 +203,21 @@ def main():
     f1s = ", ".join(f"{NAMES.get(m, m)} {macro[m]:.3f}" for m in models)
 
     if args.label:
+        # one class: up to 12 of its test examples, drawn at random if there are more
         chosen = frame[frame["label"] == args.label].drop_duplicates(["tweet_id", "image_id"])
         if chosen.empty:
             raise SystemExit(f"no test examples of class {args.label!r}")
-        if len(chosen) > 12:
+        total = len(chosen)
+        if total > 12:
             chosen = chosen.sample(12, random_state=args.seed)
+        shown = f"All {total}" if len(chosen) == total else f"{len(chosen)} of {total}"
         counts = "; ".join(f"{NAMES.get(m, m)} {int(chosen[f'{m}__right'].sum())}/{len(chosen)}" for m in models)
         sections = [("", plotting.TEXT, chosen, len(chosen))]
         name = args.name or f"class_{args.label}"
-        title = (f"All {len(chosen)} test examples of '{short(args.label)}': correct (selected runs) — {counts}")
+        title = (f"{shown} test examples of '{short(args.label)}': correct (selected runs) — {counts}")
         columns = 3 if len(chosen) <= 9 else 4
     else:
+        # two models: where A is right and B wrong, the reverse, and both wrong
         sections = pick(frame, models, args.n, args.pick, args.seed)
         name = args.name or f"{models[0]}_vs_{models[1]}" + ("" if args.pick == "clearest" else f"_random{args.seed}")
         sizes = "; ".join(f"{s[0]}: {s[3]}" for s in sections)

@@ -10,7 +10,10 @@ from scripts import env_report, idle_baseline, run_task, significance
 
 
 class PartBPlanTests(unittest.TestCase):
+    """The Part A and B plans in run_task.py, and where each idle baseline is filed."""
+
     def test_plan_has_brief_minimum_and_agreed_extras(self):
+        """The Part B plan has the brief's models and the agreed extras."""
         plan = run_task.PLANS["humanitarian"]
         self.assertEqual((plan["part"], plan["task_name"]), ("B", "five_class_humanitarian"))
         keys = [k for k, _ in plan["models"]]
@@ -35,20 +38,26 @@ class PartBPlanTests(unittest.TestCase):
                 self.assertEqual(key, logged, f"{section}: {args}")
 
     def test_part_a_plan_unchanged(self):
+        """Part A's plan is still the original one."""
         self.assertEqual([k for k, _ in run_task.PLANS["informative"]["models"]],
                          ["text_textcnn", "text_bilstm", "image", "fusion_textcnn", "fusion_bilstm"])
         self.assertNotIn("exploratory", run_task.PLANS["informative"])
 
     def test_idle_baseline_is_filed_under_its_parts_task(self):
+        """Each part's idle baseline uses that part's task."""
         self.assertEqual(idle_baseline.PART_TASK["A"], "binary_informativeness")
         self.assertEqual(idle_baseline.PART_TASK["B"], "five_class_humanitarian")
 
 
 class SignificanceFamilyTests(unittest.TestCase):
+    """Holm correction and the primary/secondary comparison families."""
+
     def test_holm(self):
+        """Holm adjustment matches a hand-worked example."""
         np.testing.assert_allclose(significance.holm(np.array([0.01, 0.04, 0.03])), [0.03, 0.06, 0.06])
 
     def test_part_a_is_one_family_part_b_has_primary_and_secondary(self):
+        """Part A has one family, Part B primary and secondary."""
         fam = lambda task: [(c + ("primary",))[3] for c in significance.COMPARISONS[task]]
         self.assertEqual(set(fam("informative")), {"primary"})
         b = significance.COMPARISONS["humanitarian"]
@@ -60,7 +69,10 @@ class SignificanceFamilyTests(unittest.TestCase):
 
 
 class EnvReportPartBTests(unittest.TestCase):
+    """env_report.py tables with the Part B intervention models."""
+
     def test_majority_has_no_efficiency_ratio(self):
+        """The majority baseline gets no F1-per-energy ratio."""
         per_seed = pd.DataFrame([
             dict(model="majority", seed=None, test_macro_f1=0.14, energy_kwh=1e-6, emissions_kgco2e=1e-7,
                  training_loop_seconds=0),
@@ -71,6 +83,7 @@ class EnvReportPartBTests(unittest.TestCase):
         self.assertAlmostEqual(t.loc["fusion_textcnn", "f1_per_kwh"], 6500)
 
     def test_intervention_comparisons_and_names(self):
+        """Intervention comparisons are made and named correctly."""
         t = pd.DataFrame([
             dict(model="fusion_textcnn", test_macro_f1_mean=0.65, emissions_kgco2e_per_seed=1.0e-5,
                  energy_kwh_per_seed=1e-4),
@@ -81,9 +94,10 @@ class EnvReportPartBTests(unittest.TestCase):
         self.assertAlmostEqual(r.delta_macro_f1_points, 5)
         self.assertAlmostEqual(r.marginal_gco2e_per_f1_point, 0.002 / 5)
         self.assertEqual(set(env_report.ORDER), set(env_report.NAMES))
-        self.assertEqual(set(env_report.COLORS), set(env_report.NAMES))
+        self.assertEqual(set(env_report.plotting.MODEL_COLORS), set(env_report.NAMES))
 
     def test_cross_part_consistency_allows_commit_to_differ(self):
+        """Across parts only git_commit may differ."""
         part = pd.DataFrame([dict(experiment_id="a", coursework_part="A", activity="training", model="m", seed=0,
                                   started_at="1", hostname="h", git_commit="c1", gpu_uuid="g"),
                              dict(experiment_id="b", coursework_part="B", activity="training", model="m", seed=0,

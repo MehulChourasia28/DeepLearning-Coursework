@@ -8,14 +8,17 @@ come from templates/measurement_method.json and are copied into every run
 record, so each summary.json is self-contained.
 """
 import csv
+import hashlib
 import json
 import logging
 import math
+import os
 import platform
 import re
+import subprocess
 import time
 from datetime import datetime, timezone
-from importlib.metadata import version
+from importlib import metadata
 from pathlib import Path
 from uuid import uuid4
 
@@ -23,21 +26,22 @@ import psutil
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
-import hashlib
-import os
-import subprocess
-
 RUN_TYPES = {"debug", "exploratory", "final", "failed"}
 WORKFLOW_STAGES = {"development", "final_training", "evaluation",
                    "part_c_extension", "artefact_production"}
 REQUIRED_CONFIG = ("experiment_id", "coursework_part", "task", "run_type", "model",
                    "activity", "workflow_stage", "measurement_boundary")
 DEFAULT_METHOD_FILE = "templates/measurement_method.json"
+# every run's installed packages are checked against this lock file (see environment_state)
+LOCK_FILE = Path(__file__).resolve().parents[1] / "envs" / "requirements-ucl-gpu.lock.txt"
 # CodeCarbon CPU modes that read a hardware energy counter rather than a model.
 MEASURED_CPU_MODES = {"intel_rapl", "intel_power_gadget", "windows_emi"}
 
 
+# Small helpers
+
 def _now():
+    """Current UTC time in ISO format."""
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -52,13 +56,24 @@ def _clean(value):
     return value
 
 
+def _float_or_none(value):
+    """float(value), or None if it isn't a number."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
 def _write_json(path, value):
+    """Write JSON atomically through a temporary file."""
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(_clean(value), indent=2, allow_nan=False) + "\n")
     temporary.replace(path)
 
 
 def _cpu_name():
+    """CPU model name, or the platform's processor string."""
     try:
         for line in Path("/proc/cpuinfo").read_text().splitlines():
             if line.startswith("model name"):
@@ -69,11 +84,14 @@ def _cpu_name():
 
 
 def _read(path):
+    """Text of a file, or None if it can't be read."""
     try:
         return Path(path).read_text().strip()
     except OSError:
         return None
 
+
+# Facts about the code, packages and machine, stored with every run so runs can be compared
 
 def _git_state():
     """Commit and whether tracked files differ from it, so every result can be traced to exact code."""
@@ -86,16 +104,13 @@ def _git_state():
         return None, None
 
 
-LOCK_FILE = Path(__file__).resolve().parents[1] / "envs" / "requirements-ucl-gpu.lock.txt"
-
-
 def _norm(name):
+    """Normalise a package name for comparison."""
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def environment_state(lock_file=LOCK_FILE):
     """(environment_hash, mismatches) against the lock file shared by Parts A, B and C."""
-    from importlib import metadata
     try:
         lines = Path(lock_file).read_text().splitlines()
     except OSError:
@@ -108,6 +123,7 @@ def environment_state(lock_file=LOCK_FILE):
             locked[_norm(name)] = version.strip()
 
     def installed_version(name):
+        """Installed version of a package, or None."""
         # resolves like an import does, so the old "packaging" bundled in setuptools/_vendor
         # doesn't show up as a false mismatch
         try:
@@ -166,13 +182,7 @@ def machine_fingerprint(cuda):
     return info
 
 
-def _float_or_none(value):
-    try:
-        value = float(value)
-    except (TypeError, ValueError):
-        return None
-    return value if math.isfinite(value) else None
-
+# Building a run config from a template
 
 def new_run_config(template_path, id_prefix, **overrides):
     """Load a template, apply overrides and assign a fresh unique experiment ID.
@@ -191,7 +201,11 @@ def new_run_config(template_path, id_prefix, **overrides):
 
 
 class RunLogger:
+    """One run's record: summary.json, config.json, energy CSVs, epochs.csv and TensorBoard scalars."""
+
     def __init__(self, config, root="logs/runs", track_energy=True):
+        """Build the run record from the config and the shared measurement method."""
+        # the shared measurement method fills in what a run config must not set itself
         config = dict(config)
         method_file = Path(config.get("measurement_method_file") or DEFAULT_METHOD_FILE)
         method = json.loads(method_file.read_text())
@@ -200,6 +214,7 @@ class RunLogger:
             raise ValueError(f"Set these in {method_file}, not the run config: {clashes}")
         self.config = {**config, **method, "measurement_method_file": str(method_file)}
 
+        # check the config before anything is written to disk
         for key in REQUIRED_CONFIG:
             if self.config.get(key) in (None, ""):
                 raise ValueError(f"Missing configuration: {key}")
@@ -230,6 +245,7 @@ class RunLogger:
         cuda = torch.cuda.is_available()
         self.cuda = cuda
         self.loop_started = self.loop_ended = None
+        # every field starts empty and is filled in as the run goes; summary.json is rewritten each time
         git_commit, git_dirty = _git_state()
         self.summary = {
             **self.config, "run_status": "registered", "original_run_type": None,
@@ -254,8 +270,8 @@ class RunLogger:
             "ram_gb": psutil.virtual_memory().total / 1024**3,
             "os": platform.platform(),
             "tracker_name": "CodeCarbon" if track_energy else "disabled",
-            "tracker_version": version("codecarbon") if track_energy else None,
-            "torch_version": str(torch.__version__), "tensorboard_version": version("tensorboard"),
+            "tracker_version": metadata.version("codecarbon") if track_energy else None,
+            "torch_version": str(torch.__version__), "tensorboard_version": metadata.version("tensorboard"),
             "trainable_parameters": None,
             "cache_output_paths": [],
             "setup_seconds": None, "training_loop_seconds": None,
@@ -267,14 +283,17 @@ class RunLogger:
         }
 
     def _persist(self):
+        """Save summary.json."""
         _write_json(self.path / "summary.json", self.summary)
 
     def _note_missing(self, text):
+        """Add a note to missing_measurements."""
         self.summary["missing_measurements"] = (
             (self.summary.get("missing_measurements") or "") + "; " + text
         ).lstrip("; ")
 
     def __enter__(self):
+        """Create the run folder and start energy tracking."""
         # Refuse to overwrite a previous experiment, even after a failed run.
         self.path.mkdir(parents=True, exist_ok=False)
         _write_json(self.path / "config.json", self.config)
@@ -364,8 +383,11 @@ class RunLogger:
 
     @staticmethod
     def _synchronize():
+        """Wait for queued GPU work so timings are accurate."""
         if torch.cuda.is_available():
             torch.cuda.synchronize()
+
+    # Called by the scripts while the run is going
 
     def update(self, **fields):
         """Record manual fields, including outputs and method notes."""
@@ -392,6 +414,7 @@ class RunLogger:
         self._persist()
 
     def log_batch(self, loss, optimizer, *, epoch=None, batch=None, examples=0):
+        """Log the batch loss and learning rate."""
         self.progress(epoch=epoch, batch=batch, examples=examples)
         self.writer.add_scalar("Loss/train_batch", float(loss), self.step)
         for i, group in enumerate(optimizer.param_groups):
@@ -444,18 +467,21 @@ class RunLogger:
         self.loop_started = time.perf_counter()
 
     def mark_training_end(self):
+        """Call right after the data-dependent work."""
         self._synchronize()
         self.loop_ended = time.perf_counter()
 
     def early_stop(self):
+        """Mark the run as early-stopped."""
         self.summary["run_status"] = "early-stopped"
         self._persist()
 
     def describe(self):
-        """Human-readable run report for notebook output."""
+        """Short human-readable report, printed at the end of a run."""
         s = self.summary
 
         def f(key, spec):
+            """Format a summary value, or n/a if missing."""
             return "n/a" if s.get(key) is None else format(s[key], spec)
 
         lines = [
@@ -475,7 +501,10 @@ class RunLogger:
             lines.append(f"  missing: {s['missing_measurements']}")
         return "\n".join(lines)
 
+    # Turning CodeCarbon's output into the final record
+
     def _record_energy(self, data):
+        """Store CodeCarbon's energy and emissions totals in the summary."""
         energy = _float_or_none(data.energy_consumed)
         emissions = _float_or_none(data.emissions)
         components = {c: _float_or_none(getattr(data, f"{c}_energy", None)) for c in ("cpu", "gpu", "ram")}
@@ -525,6 +554,7 @@ class RunLogger:
         )
 
     def __exit__(self, exc_type, exc, traceback):
+        """Stop tracking and save the final record, including failures."""
         if exc is not None:
             self.summary["run_status"] = "interrupted" if isinstance(exc, KeyboardInterrupt) else "failed"
             self.summary["failure_reason"] = f"{exc_type.__name__}: {exc}"

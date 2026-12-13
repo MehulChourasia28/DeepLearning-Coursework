@@ -6,14 +6,17 @@ import torch
 from torch import nn
 from torch.nn.utils.rnn import pack_padded_sequence
 
-IMAGE_DIM = 512
-TEXT_DIM = 300
+IMAGE_DIM = 512  # cached ResNet18 feature size
+TEXT_DIM = 300  # output size of both text encoders
 
+
+# Text encoders: token ids in, one 300-d vector per tweet out
 
 class TextCNN(nn.Module):
     """Kim (2014) style CNN: 3/4/5-wide convolutions, max-pooled over the real tokens."""
 
     def __init__(self, vocab_size, emb_dim=128, num_filters=100, kernel_sizes=(3, 4, 5)):
+        """Embedding plus one Conv1d per kernel size."""
         super().__init__()
         assert num_filters * len(kernel_sizes) == TEXT_DIM
         self.embedding = nn.Embedding(vocab_size, emb_dim, padding_idx=0)
@@ -21,6 +24,7 @@ class TextCNN(nn.Module):
         self.out_dim = TEXT_DIM
 
     def forward(self, tokens, lengths):
+        """Max-pool each convolution over the real tokens and concatenate."""
         x = self.embedding(tokens).transpose(1, 2)  # (batch, emb, time)
         pooled = []
         for conv in self.convs:
@@ -37,22 +41,27 @@ class BiLSTMEncoder(nn.Module):
     """One-layer BiLSTM, returns the last forward and backward hidden states."""
 
     def __init__(self, vocab_size, emb_dim=128, hidden=TEXT_DIM // 2):
+        """Embedding plus a one-layer bidirectional LSTM."""
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb_dim, padding_idx=0)
         self.lstm = nn.LSTM(emb_dim, hidden, num_layers=1, batch_first=True, bidirectional=True)
         self.out_dim = 2 * hidden
 
     def forward(self, tokens, lengths):
+        """Pack the padded batch and return both final hidden states."""
         packed = pack_padded_sequence(self.embedding(tokens), lengths.cpu(), batch_first=True,
                                       enforce_sorted=False)
         _, (h_n, _) = self.lstm(packed)  # h_n: (2, batch, hidden)
         return torch.cat([h_n[0], h_n[1]], dim=1)
 
 
+# The classifier used by every learned model, and helpers to build or rebuild one
+
 class Classifier(nn.Module):
     """Text-only, image-only or concat fusion, all with the same MLP head."""
 
     def __init__(self, num_classes, text_encoder=None, use_image=False, hidden=256, dropout=0.5):
+        """MLP head on top of the text features, the image features or both."""
         super().__init__()
         assert text_encoder is not None or use_image
         self.text_encoder, self.use_image = text_encoder, use_image
@@ -61,6 +70,7 @@ class Classifier(nn.Module):
                                   nn.Dropout(dropout), nn.Linear(hidden, num_classes))
 
     def forward(self, tokens, lengths, image):
+        """Concatenate whichever inputs the model uses and classify."""
         parts = []
         if self.use_image:
             parts.append(image)
@@ -79,5 +89,17 @@ def build_model(kind, num_classes, vocab_size=None, text_encoder="textcnn", emb_
                       dropout=dropout)
 
 
+def model_from_checkpoint(checkpoint):
+    """Rebuild a trained model from a best.pt checkpoint, or None for the majority baseline (no weights)."""
+    if "majority_class" in checkpoint:
+        return None
+    cfg, vocab = checkpoint["config"], checkpoint["vocab"]
+    model = build_model(cfg["model"], len(checkpoint["labels"]), len(vocab) if vocab else None,
+                        cfg["text_encoder"] or "textcnn", cfg["emb_dim"], cfg["hidden"], cfg["dropout"])
+    model.load_state_dict(checkpoint["state_dict"])
+    return model
+
+
 def count_trainable(model):
+    """Number of trainable parameters."""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)

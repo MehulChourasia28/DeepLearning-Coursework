@@ -1,4 +1,7 @@
-"""CodeCarbon output adapter: stream sampled energy into TensorBoard and CSV."""
+"""CodeCarbon output adapter: stream sampled energy into TensorBoard and CSV.
+
+The run logger attaches one to every run it tracks; the CSV is the run's energy_timeseries.csv.
+"""
 import csv
 import math
 import threading
@@ -13,7 +16,9 @@ class TensorBoardEnergyOutput(BaseOutput):
     between callbacks, not an instantaneous sensor reading. CodeCarbon's
     cpu_power/gpu_power/ram_power values are averages over the whole run.
     """
+
     def __init__(self, writer, csv_path):
+        """Write to a TensorBoard writer and a CSV file."""
         self.writer = writer
         self.csv_path = csv_path
         self.previous = None
@@ -22,13 +27,16 @@ class TensorBoardEnergyOutput(BaseOutput):
         self.error = None
 
     def live_out(self, total, delta):
+        """CodeCarbon callback for each live measurement."""
         self._record(total)
 
     def out(self, total, delta):
+        """CodeCarbon callback for the final measurement."""
         self._record(total)
 
     def _record(self, data):
-        # A dashboard failure must not stop the actual feature extraction.
+        """Write a sample, recording any error instead of raising it."""
+        # A dashboard failure must not stop the run itself.
         try:
             with self.lock:
                 self._write(data)
@@ -36,6 +44,8 @@ class TensorBoardEnergyOutput(BaseOutput):
             self.error = f"TensorBoard energy output: {type(exc).__name__}: {exc}"
 
     def _write(self, data):
+        """Write one sample to TensorBoard and the CSV, with interval power."""
+        # CSV column: (TensorBoard tag, CodeCarbon attribute)
         fields = {
             "elapsed_seconds": ("Runtime/elapsed_seconds", "duration"),
             "energy_total_kwh": ("Energy/total_kwh", "energy_consumed"),
@@ -50,6 +60,7 @@ class TensorBoardEnergyOutput(BaseOutput):
         row = {key: getattr(data, attr, None) for key, (_, attr) in fields.items()}
         row = {key: float(value) if value is not None and math.isfinite(float(value)) else None
                for key, value in row.items()}
+        # skip samples that don't move time forward (e.g. the final callback repeating the last one)
         if row["elapsed_seconds"] is None:
             return
         if self.previous and row["elapsed_seconds"] <= self.previous["elapsed_seconds"]:
@@ -59,6 +70,7 @@ class TensorBoardEnergyOutput(BaseOutput):
             if row[key] is not None:
                 self.writer.add_scalar(tag, row[key], self.sample)
 
+        # average power over the interval since the previous sample
         previous = self.previous or {key: 0.0 for key in row}
         seconds = row["elapsed_seconds"] - previous["elapsed_seconds"]
         for component in ("total", "cpu", "gpu", "ram"):
@@ -70,6 +82,7 @@ class TensorBoardEnergyOutput(BaseOutput):
                 self.writer.add_scalar(f"Power/{component}_w_interval", power, self.sample)
             row[f"{component}_w_interval"] = power
 
+        # append the row to the CSV
         exists = self.csv_path.exists()
         with self.csv_path.open("a", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=["sample", *row])

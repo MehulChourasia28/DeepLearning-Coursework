@@ -7,14 +7,27 @@ import matplotlib.ticker  # noqa: E402,F401
 import numpy as np  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
+# Colours shared by every figure in results/
 # colour-blind safe palette, in this order
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 SURFACE, TEXT, TEXT_2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
 BLUE_RAMP = ["#fcfcfb", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 SEQUENTIAL = LinearSegmentedColormap.from_list("seq_blue", BLUE_RAMP)
+# one colour per model across all figures, matching the Part A notebook
+MODEL_COLORS = {
+    "majority": "#2a78d6", "text_textcnn": "#eb6834", "image": "#1baf7a", "fusion_textcnn": "#eda100",
+    "fusion_bilstm": "#e87ba4", "text_bilstm": "#6250d6", "fusion_textcnn_weighted_loss": "#008300",
+    "fusion_textcnn_weighted_sampler": "#e34948",
+    # Part B: weighted loss gets a darker shade of the modality's colour
+    "text_textcnn_weighted_loss": "#a8441a", "image_weighted_loss": "#0e7551",
+    # Part C2 reuses the Part B intervention/sampler colours
+    "fusion_textcnn_event_balanced": "#008300", "fusion_textcnn_uniform_resample": "#e34948",
+    "image_event_balanced": "#0e7551",
+}
 
 
 def apply_style():
+    """Set the shared matplotlib style for every figure."""
     plt.rcParams.update({
         "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
         "font.family": "DejaVu Sans", "font.size": 10, "axes.titlesize": 12, "axes.titleweight": "semibold",
@@ -28,9 +41,12 @@ def apply_style():
 
 
 def save(fig, path):
+    """Save a figure at 200 dpi and close it."""
     fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
+
+# The standard per-model figures made by scripts/summarise.py
 
 def learning_curves(histories, title, path):
     """histories maps seed -> history DataFrame. Marks the best epoch."""
@@ -115,6 +131,7 @@ def model_comparison(rows, metric_label, path, reference=None):
 
 
 def _wrap(text, width):
+    """Wrap text into lines of at most width characters."""
     words, lines, line = text.split(), [], ""
     for word in words:
         if line and len(line) + len(word) + 1 > width:

@@ -206,9 +206,8 @@ crisismmd/                      Shared library
 ├── models.py                   TextCNN, BiLSTM, text / image / fusion classifiers
 ├── engine.py                   Training loop with early stopping
 ├── metrics.py                  Accuracy, F1, per-class scores, confusion matrix
-├── plotting.py                 Figure style and standard plots
-├── experiment.py               Glue between the scripts and the run logger
-└── tracking.py                 Small shared helpers
+├── plotting.py                 Figure style, model colours, standard plots
+└── experiment.py               Shared helpers, glue to the run logger
 scripts/
 ├── prepare_crisismmd.py        Download and verify the dataset
 ├── extract_image_features.py   Cache ResNet18 image features
@@ -229,8 +228,7 @@ scripts/
 ├── energy_figures.py           Energy figures and indicators
 ├── env_report.py               Scaling, dominance, machine consistency
 ├── import_teammate_runs.py     Teammates' runs from their branches
-├── group_boundary.py           Group energy footprint
-└── requirements-logging.txt    Logging extras for other environments
+└── group_boundary.py           Group energy footprint
 templates/                      Run configs and measurement method
 tests/                          Unit tests, no data or GPU needed
 ucl/                            Setup and launch scripts for the UCL machine
@@ -332,16 +330,17 @@ Energy: `results/environment/` (per part, all parts, and the group boundary in `
 ### 6.2 Selected checkpoints
 
 `checkpoints/partA/` (6 models), `checkpoints/partB/` (10) and `checkpoints/partC/` (9) hold the
-median-validation checkpoint of every model, named `<task>_<model>_<run ID>.pt`. Each contains the weights, the
-training vocabulary, the class order and the training config, so `scripts/evaluate_checkpoint.py` rebuilds the
-model and reproduces the logged test scores.
+median-validation checkpoint of every model, named `<task>_<model>_<run ID>.pt`. Each contains the weights (just
+the predicted class for the majority baseline), the training vocabulary, the class order and the training config,
+so `scripts/evaluate_checkpoint.py` rebuilds the model and reproduces the logged test scores.
 
 ## 7. Conventions for contributors
 
 - **Run IDs** are `<MEMBER>_<PART>_<model>_seed<k>_<run_type>_<UTC timestamp>_<hash>`, e.g.
   `UCLGPU_B_fusion_textcnn_weighted_loss_seed2_final_20261206T182404_1a2b3c4d`. `UCLGPU` marks the ground-truth
   runs; teammates' branches use their own prefixes (`SHC`, `AYN`) or none. New runs should always set a prefix
-  (`--member` or `CRISISMMD_MEMBER`) so members' records never collide.
+  (`--member` or `CRISISMMD_MEMBER`) so members' records never collide. Feature-extraction runs use `F` in place
+  of the part (e.g. `UCLGPU_F_resnet18_features_...`), because one feature cache is shared by every part.
 - **One folder per run** in `logs/runs/<run ID>/`: `summary.json` (the complete record), `config.json`,
   `energy.csv` and `energy_timeseries.csv`, plus `history.csv`, `epochs.csv`, `metrics.json`,
   `predictions_valid.csv`, `train.log` for training runs and `predictions_test.csv` for test evaluations.

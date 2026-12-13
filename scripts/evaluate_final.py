@@ -16,30 +16,29 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import numpy as np  # noqa: E402
 import torch  # noqa: E402
 from torch.utils.data import DataLoader  # noqa: E402
 
 from crisismmd import data, experiment  # noqa: E402
-from crisismmd.engine import predict  # noqa: E402
+from crisismmd.engine import constant_probs, predict  # noqa: E402
 from crisismmd.metrics import compute_metrics  # noqa: E402
-from crisismmd.models import build_model, count_trainable  # noqa: E402
+from crisismmd.models import count_trainable, model_from_checkpoint  # noqa: E402
 from crisismmd.text import Vocab  # noqa: E402
-from crisismmd.tracking import write_json  # noqa: E402
-
-DONE = {"completed", "early-stopped"}
 
 
 def load_records(root):
+    """Load every run record under root."""
     return [json.loads(p.read_text()) for p in sorted(Path(root).glob("*/summary.json"))]
 
 
 def median_run(runs):
+    """Run with the median validation macro-F1 (lower middle for an even count)."""
     ordered = sorted(runs, key=lambda r: (r["validation_macro_f1"], r.get("seed") or 0))
     return ordered[(len(ordered) - 1) // 2]
 
 
 def main():
+    """Save the selection, then evaluate every final run on test."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
     parser.add_argument("--part", default=None, help="default A/B/C from task")
@@ -58,17 +57,19 @@ def main():
     part = args.part or experiment.TASK_PART[args.task]
     stage = {"workflow_stage": "part_c_extension"} if part.upper().startswith("C") else {}
     task_name = experiment.TASK_NAMES[args.task]
+
+    # Finished final training runs for this part, and the ones that already have a test evaluation
     records = load_records(experiment.LOG_ROOT)
     training = [r for r in records if r.get("activity") == "training" and r.get("run_type") == "final"
                 and r.get("task") == task_name and r.get("coursework_part") == part
-                and r.get("run_status") in DONE and r.get("checkpoint_path")
+                and r.get("run_status") in experiment.DONE and r.get("checkpoint_path")
                 and (not args.member or r["experiment_id"].startswith(f"{args.member}_"))]
     if not training:
         raise SystemExit(f"No completed final training records for part {part} / {task_name} in {experiment.LOG_ROOT}")
     evaluated = {r.get("evaluated_experiment_id") for r in records
                  if r.get("activity") == "evaluation" and r.get("run_status") == "completed"}
 
-    # save the selection before any test evaluation
+    # Save the selection before any test evaluation. If it changed since last time, the old file is kept.
     groups = {}
     for r in training:
         groups.setdefault(r["model"], []).append(r)
@@ -94,12 +95,12 @@ def main():
             print(f"selection changed; previous kept as {stamped}")
         else:
             selection = previous  # keep the original timestamp
-    write_json(selection_path, selection)
+    experiment.write_json(selection_path, selection)
     print(f"median-validation selection -> {selection_path}")
     for key, chosen in selection["runs"].items():
         print(f"  {key:32s} {chosen['experiment_id']} (val macro-F1 {chosen['validation_macro_f1']:.4f})")
 
-    # one evaluation record per final run
+    # One evaluation record per final run, each timed and energy-tracked separately
     image_index, features = data.load_image_features(args.features)
     labels = data.TASK_LABELS[args.task]
     todo = [r for r in training if r["experiment_id"] not in evaluated]
@@ -130,28 +131,20 @@ def main():
             dataset = data.encode_frame(frame, args.task, vocab, image_index, features, cfg["max_len"])
             truth = dataset.tensors[3].numpy()
             run.mark_training_start()  # only time the test inference
-            if "majority_class" in checkpoint:
-                probs = np.zeros((len(truth), len(labels)), dtype=np.float32)
-                probs[:, labels.index(checkpoint["majority_class"])] = 1.0
+            model = model_from_checkpoint(checkpoint)
+            if model is None:  # majority baseline
+                probs = constant_probs(len(truth), len(labels), labels.index(checkpoint["majority_class"]))
                 run.update(trainable_parameters=0)
             else:
-                model = build_model(cfg["model"], len(labels), len(vocab) if vocab else None,
-                                    cfg["text_encoder"] or "textcnn", cfg["emb_dim"], cfg["hidden"],
-                                    cfg["dropout"]).to(args.device)
-                model.load_state_dict(checkpoint["state_dict"])
-                probs = predict(model, DataLoader(dataset, batch_size=256), torch.device(args.device))
+                probs = predict(model.to(args.device), DataLoader(dataset, batch_size=256),
+                                torch.device(args.device))
                 run.update(trainable_parameters=count_trainable(model))
             run.mark_training_end()
             metrics = {"test": compute_metrics(truth, probs.argmax(1), labels, data.POSITIVE_LABEL.get(args.task)),
                        "excluded_rows": missing}
-            out = frame[["event_name", "tweet_id", "image_id", "image", "tweet_text", "label"]].copy()
-            out.insert(0, "split", "test")
-            out["pred"] = [labels[i] for i in probs.argmax(1)]
-            out["correct"] = out["label"] == out["pred"]
-            for i, label in enumerate(labels):
-                out[f"prob_{label}"] = probs[:, i]
-            out.to_csv(run.path / "predictions_test.csv", index=False)
-            write_json(run.path / "metrics.json", metrics)
+            data.predictions_frame(frame, "test", labels, probs).to_csv(run.path / "predictions_test.csv",
+                                                                        index=False)
+            experiment.write_json(run.path / "metrics.json", metrics)
             run.progress(split="test", examples=len(truth))
             run.log_test(metrics["test"]["macro_f1"])
             run.update(predictions_path=(run.path / "predictions_test.csv").as_posix())

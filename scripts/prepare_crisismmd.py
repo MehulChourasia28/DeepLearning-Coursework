@@ -20,23 +20,27 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / "data" / "crisismmd"
 GITHUB_REV = "8862149a36f485f980cfd6ac719cba65e296647c"
 HUGGINGFACE_REV = "10a5626ba112ab9c50369c473a2062bcf205d708"
+# rows per split of the agreed-label release
 EXPECTED = {"informative": {"train": 9601, "dev": 1573, "test": 1534},
             "humanitarian": {"train": 6126, "dev": 998, "test": 955}}
 LABELS = {"informative": {"informative", "not_informative"},
           "humanitarian": {"affected_individuals", "infrastructure_and_utility_damage",
                            "rescue_volunteering_or_donation_effort",
                            "other_relevant_information", "not_humanitarian"}}
+# finer humanitarian labels folded into the brief's five official classes
 MERGE = {"injured_or_dead_people": "affected_individuals",
          "missing_or_found_people": "affected_individuals",
          "vehicle_damage": "infrastructure_and_utility_damage"}
 
 
+# shared by the download threads: one HTTP session per thread, and a common pause when rate-limited
 LOCAL = threading.local()
 RATE_LOCK = threading.Lock()
 RETRY_AT = 0.0
 
 
 def get(url):
+    """GET a URL with retries, waiting out rate limits."""
     global RETRY_AT
     if not hasattr(LOCAL, "session"):
         LOCAL.session = requests.Session()
@@ -64,6 +68,7 @@ def get(url):
 
 
 def main():
+    """Download the splits and images, prepare the targets and verify everything."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--workers", type=int, default=8)
@@ -72,6 +77,7 @@ def main():
         parser.error("--workers must be at least 1")
     ROOT.mkdir(parents=True, exist_ok=True)
     (ROOT / "splits").mkdir(exist_ok=True)
+    # Pinned source revisions, saved once so a re-run downloads exactly the same files
     metadata_path = ROOT / "source_manifest.json"
     if metadata_path.exists():
         metadata = json.loads(metadata_path.read_text())
@@ -79,6 +85,7 @@ def main():
         metadata = {"github_revision": GITHUB_REV, "huggingface_revision": HUGGINGFACE_REV,
                     "mirror": "https://huggingface.co/datasets/QCRI/CrisisMMD"}
         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+    # Split TSVs: download, check counts and labels, merge the humanitarian classes, write prepared/
     tables = {}
     for task in EXPECTED:
         tables[task] = {}
@@ -105,6 +112,7 @@ def main():
                 writer.writeheader()
                 writer.writerows(rows)
             print(f"{task}/{split}: {len(rows):,} rows", flush=True)
+    # Images used by any split
     paths = sorted({r["image"] for splits in tables.values() for rows in splits.values() for r in rows})
     for p in paths:
         assert p.startswith("data_image/") and ".." not in Path(p).parts
@@ -114,6 +122,7 @@ def main():
                           if previous_report.exists() else {})
 
     def download(path):
+        """Download one image unless it is already there and valid."""
         target = ROOT / path
         if target.exists() and path not in previously_invalid:
             return
@@ -126,6 +135,7 @@ def main():
         temporary.write_bytes(content)
         temporary.replace(target)
 
+    # Download in parallel; images already there are skipped
     if not args.verify_only:
         failures = []
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -139,6 +149,7 @@ def main():
                     print(f"Downloaded/present {count:,}/{len(paths):,}; failures {len(failures)}", flush=True)
         (ROOT / "download_failures.json").write_text(json.dumps(failures, indent=2) + "\n")
 
+    # Check that every image opens, hash it, and write the verification report
     invalid = {}
     hashes = {}
     for p in paths:
@@ -168,7 +179,7 @@ def main():
                 shared = sorted({r[field] for r in splits[first]} & {r[field] for r in splits[second]})
                 overlaps[f"{first}/{second}"][field] = {"count": len(shared), "ids": shared}
         report["tasks"][task]["overlaps"] = overlaps
-    assert report["tasks"]["humanitarian"]["test"]["class_counts"]["affected_individuals"] == 9
+    assert report["tasks"]["humanitarian"]["test"]["class_counts"]["affected_individuals"] == 9  # as the brief says
     report["passed"] = not invalid
     (ROOT / "verification_report.json").write_text(json.dumps(report, indent=2) + "\n")
     (ROOT / "image_sha256.json").write_text(json.dumps(hashes, indent=2) + "\n")

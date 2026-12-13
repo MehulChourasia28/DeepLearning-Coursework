@@ -32,15 +32,16 @@ from torch import nn  # noqa: E402
 from torch.utils.data import DataLoader, WeightedRandomSampler  # noqa: E402
 
 from crisismmd import data, experiment  # noqa: E402
-from crisismmd.engine import class_weights, fit, predict  # noqa: E402
+from crisismmd.engine import class_weights, constant_probs, fit, predict  # noqa: E402
 from crisismmd.metrics import compute_metrics  # noqa: E402
 from crisismmd.models import build_model, count_trainable  # noqa: E402
 from crisismmd.text import Vocab, tokenize  # noqa: E402
-from crisismmd.tracking import write_json  # noqa: E402
 
 
 def parse_args():
+    """Command-line options for one training run."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # What to train
     p.add_argument("--task", required=True, choices=list(data.TASK_LABELS))
     p.add_argument("--model", required=True, choices=["majority", "text", "image", "fusion"])
     p.add_argument("--text-encoder", default="textcnn", choices=["textcnn", "bilstm"])
@@ -75,6 +76,8 @@ def parse_args():
     p.add_argument("--threads", type=int, default=None, help="torch CPU threads (default: torch's choice)")
     p.add_argument("--no-codecarbon", action="store_true", help="disable energy tracking (not for real runs)")
     args = p.parse_args()
+
+    # Reject combinations that make no sense
     if not args.member:
         p.error("set --member or export CRISISMMD_MEMBER (e.g. SHC)")
     if not 0 < args.fraction <= 1:
@@ -90,6 +93,7 @@ def parse_args():
 
 
 def set_seed(seed):
+    """Seed every random number generator and turn on deterministic algorithms."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -99,17 +103,8 @@ def set_seed(seed):
     torch.backends.cudnn.benchmark = False
 
 
-def predictions_frame(frame, split, labels, probs):
-    out = frame[["event_name", "tweet_id", "image_id", "image", "tweet_text", "label"]].copy()
-    out.insert(0, "split", split)
-    out["pred"] = [labels[i] for i in probs.argmax(1)]
-    out["correct"] = out["label"] == out["pred"]
-    for i, label in enumerate(labels):
-        out[f"prob_{label}"] = probs[:, i]
-    return out
-
-
 def main():
+    """Train one model and log the run."""
     args = parse_args()
     experiment.enter_repo_root()
     from scripts.run_logger import RunLogger, new_run_config
@@ -121,6 +116,7 @@ def main():
     majority = args.model == "majority"
     uses_image = args.model in ("image", "fusion")
     seed_tag = "" if majority else f"_seed{args.seed}"
+    # The run record is written before training starts, then filled in as the run goes
     hyperparameters = {
         "model_key": key, "text_encoder": args.text_encoder, "imbalance": args.imbalance,
         "sampling": args.sampling,
@@ -148,11 +144,11 @@ def main():
 
     labels = data.TASK_LABELS[args.task]
     num_classes = len(labels)
-    log_file = None
     with RunLogger(config, root=experiment.LOG_ROOT, track_energy=not args.no_codecarbon) as run:
         log_file = (run.path / "train.log").open("w", encoding="utf-8")
 
         def log(message):
+            """Print a message and append it to train.log."""
             print(message, flush=True)
             log_file.write(message + "\n")
 
@@ -160,6 +156,8 @@ def main():
             log(f"{run.summary['experiment_id']}: task={args.task} model={key} seed="
                 f"{'-' if majority else args.seed} run_type={args.run_type} device={args.device}")
             set_seed(args.seed)
+
+            # Load train and valid only, optionally a random fraction of train for debug runs
             image_index, features = data.load_image_features(args.features)
             frames, excluded = {}, 0
             for split in ("train", "valid"):  # never load test here
@@ -184,6 +182,7 @@ def main():
             log(f"train rows {len(train_labels):,}, excluded (missing image) {excluded}, "
                 f"vocab {len(vocab) if vocab else '-'}")
 
+            # Everything needed to rebuild the model later (scripts/evaluate_final.py)
             checkpoint = {"experiment_id": run.summary["experiment_id"], "labels": labels,
                           "vocab": vocab.itos if vocab else None, "config": {
                               "task": args.task, "model": args.model, "text_encoder": args.text_encoder,
@@ -192,16 +191,17 @@ def main():
                               "emb_dim": args.emb_dim, "hidden": args.hidden, "dropout": args.dropout,
                               "max_len": args.max_len, "min_freq": args.min_freq}}
             if majority:
+                # No training: always predict the most common training label
                 run.mark_training_start()
                 majority_id = int(np.bincount(train_labels, minlength=num_classes).argmax())
                 run.progress(split="train", examples=len(train_labels))
-                probs = np.zeros((len(datasets["valid"]), num_classes), dtype=np.float32)
-                probs[:, majority_id] = 1.0
+                probs = constant_probs(len(datasets["valid"]), num_classes, majority_id)
                 checkpoint["majority_class"] = labels[majority_id]
                 run.mark_training_end()
                 run.update(trainable_parameters=0)
                 log(f"majority class: {labels[majority_id]}")
             else:
+                # Learned models: build, then train with early stopping on validation macro-F1
                 device = torch.device(args.device)
                 model = build_model(args.model, num_classes, len(vocab) if vocab else None,
                                     args.text_encoder or "textcnn", args.emb_dim, args.hidden,
@@ -215,14 +215,16 @@ def main():
                     run.update(hyperparameters=hyperparameters)
                     log("class weights: " + ", ".join(f"{k} {v}" for k, v in hyperparameters["class_weights"].items()))
                 criterion = nn.CrossEntropyLoss(weight=weights)
+
+                # Order of training rows: plain shuffling, or a weighted sampler (with replacement)
                 generator = torch.Generator().manual_seed(args.seed)
+                row_weights = None
                 if args.imbalance == "weighted_sampler":
+                    # each class is drawn equally often
                     counts = np.maximum(np.bincount(train_labels, minlength=num_classes), 1)
-                    sampler = WeightedRandomSampler(torch.as_tensor(1.0 / counts[train_labels], dtype=torch.double),
-                                                    len(train_labels), replacement=True, generator=generator)
-                    train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, sampler=sampler)
+                    row_weights = 1.0 / counts[train_labels]
                 elif args.sampling != "shuffle":
-                    # both sample with replacement, only the row weights differ
+                    # event_balanced and uniform_resample use the same sampler, only the row weights differ
                     names, inverse, counts = np.unique(frames["train"]["event_name"].to_numpy(),
                                                        return_inverse=True, return_counts=True)
                     row_weights = (1.0 / counts[inverse] if args.sampling == "event_balanced"
@@ -233,15 +235,16 @@ def main():
                     run.update(hyperparameters=hyperparameters)
                     log(f"sampling {args.sampling}: expected event share per epoch "
                         + ", ".join(f"{n} {v:.1%}" for n, v in shares.items()))
+                if row_weights is None:
+                    train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, shuffle=True,
+                                              generator=generator)
+                else:
                     sampler = WeightedRandomSampler(torch.as_tensor(row_weights, dtype=torch.double),
                                                     len(train_labels), replacement=True, generator=generator)
                     train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, sampler=sampler)
-                else:
-                    train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, shuffle=True,
-                                              generator=generator)
                 val_loader = DataLoader(datasets["valid"], batch_size=256)
                 optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-                run.mark_training_start() # everything before this counts as setup
+                run.mark_training_start()  # everything before this counts as setup
                 best_state, history, best_epoch, stop_reason = fit(
                     model, train_loader, val_loader, criterion, optimizer, device, args.max_epochs,
                     args.patience, log,
@@ -259,11 +262,12 @@ def main():
                 probs = predict(model, val_loader, device)
                 log(f"selected epoch {best_epoch} ({stop_reason})")
 
+            # Save the checkpoint, validation metrics and validation predictions
             torch.save(checkpoint, run.path / "best.pt")
             metrics = {"valid": compute_metrics(datasets["valid"].tensors[3].numpy(), probs.argmax(1), labels,
                                                 data.POSITIVE_LABEL.get(args.task))}
-            write_json(run.path / "metrics.json", metrics)
-            predictions_frame(frames["valid"], "valid", labels, probs).to_csv(
+            experiment.write_json(run.path / "metrics.json", metrics)
+            data.predictions_frame(frames["valid"], "valid", labels, probs).to_csv(
                 run.path / "predictions_valid.csv", index=False)
             run.update(validation_macro_f1=metrics["valid"]["macro_f1"],
                        checkpoint_path=(run.path / "best.pt").as_posix(),

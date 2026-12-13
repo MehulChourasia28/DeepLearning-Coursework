@@ -8,6 +8,7 @@ from sklearn.metrics import f1_score
 
 
 def _batches(loader, device):
+    """Yield batches moved to the device (lengths stay on the CPU)."""
     for tokens, lengths, image, labels in loader:
         yield tokens.to(device), lengths, image.to(device), labels.to(device)
 
@@ -22,7 +23,15 @@ def predict(model, loader, device):
     return torch.cat(outputs).numpy()
 
 
+def constant_probs(n, num_classes, class_id):
+    """Probabilities for always predicting one class (the majority baseline)."""
+    probs = np.zeros((n, num_classes), dtype=np.float32)
+    probs[:, class_id] = 1.0
+    return probs
+
+
 def _mean_loss(model, loader, criterion, device):
+    """Average loss over a loader, without gradients."""
     model.eval()
     total, count = 0.0, 0
     with torch.no_grad():
@@ -44,6 +53,7 @@ def fit(model, train_loader, val_loader, criterion, optimizer, device, max_epoch
     stop_reason = "max_epochs"
     for epoch in range(1, max_epochs + 1):
         started = time.perf_counter()
+        # one pass over the training data
         model.train()
         total, count = 0.0, 0
         for batch_index, (tokens, lengths, image, labels) in enumerate(_batches(train_loader, device), 1):
@@ -56,6 +66,7 @@ def fit(model, train_loader, val_loader, criterion, optimizer, device, max_epoch
             count += len(labels)
             if on_batch is not None:
                 on_batch(epoch, batch_index, value, len(labels))
+        # score on validation, then keep these weights if macro-F1 improved
         probs = predict(model, val_loader, device)
         num_classes = probs.shape[1]
         val_pred = probs.argmax(1)

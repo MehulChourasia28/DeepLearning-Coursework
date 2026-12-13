@@ -25,6 +25,7 @@ COLUMNS = ["time_utc", "gpu_power_w", "gpu_util_pct", "gpu_mem_util_pct", "gpu_m
 
 
 def main():
+    """Write one CSV row per interval until stopped."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--interval", type=float, default=1.0)
@@ -36,11 +37,13 @@ def main():
     handle = pynvml.nvmlDeviceGetHandleByIndex(args.gpu_index)
 
     def safe(fn, *a):
+        """Call an NVML function, returning None if the GPU doesn't support it."""
         try:
             return fn(*a)
         except pynvml.NVMLError:
             return None
 
+    # SIGTERM (sent by run_task.py) ends the loop cleanly, like Ctrl-C
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -50,6 +53,7 @@ def main():
         writer = csv.DictWriter(stream, fieldnames=COLUMNS)
         if new_file:
             writer.writeheader()
+        # one row per tick; sleeping to the next tick (not a fixed time) keeps the spacing even
         next_tick = time.monotonic()
         try:
             while not stop["now"]:

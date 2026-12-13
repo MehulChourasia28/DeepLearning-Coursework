@@ -25,7 +25,6 @@ import pandas as pd  # noqa: E402
 from crisismmd import experiment, plotting  # noqa: E402
 
 plt = plotting.plt
-DONE = {"completed", "early-stopped"}
 STAGES = ["development", "final_training", "evaluation", "part_c_extension", "artefact_production"]
 NAMES = {"majority": "Majority class", "text_textcnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
          "image": "Image (ResNet18)", "fusion_textcnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
@@ -42,12 +41,6 @@ NAMES = {"majority": "Majority class", "text_textcnn": "Text (TextCNN)", "text_b
 ORDER = ["majority", "text_textcnn", "text_textcnn_weighted_loss", "text_bilstm", "image", "image_weighted_loss",
          "image_event_balanced", "fusion_textcnn", "fusion_textcnn_weighted_loss", "fusion_textcnn_weighted_sampler",
          "fusion_textcnn_event_balanced", "fusion_textcnn_uniform_resample", "fusion_bilstm"]
-# same colours as energy_figures.py
-COLORS = {"majority": "#2a78d6", "text_textcnn": "#eb6834", "text_bilstm": "#6250d6", "image": "#1baf7a",
-          "fusion_textcnn": "#eda100", "fusion_bilstm": "#e87ba4", "text_textcnn_weighted_loss": "#a8441a",
-          "image_weighted_loss": "#0e7551", "fusion_textcnn_weighted_loss": "#008300",
-          "fusion_textcnn_weighted_sampler": "#e34948", "fusion_textcnn_event_balanced": "#008300",
-          "fusion_textcnn_uniform_resample": "#e34948", "image_event_balanced": "#0e7551"}
 # (model, baseline, label), a pair is only used if both models exist in the part
 COMPARISONS = [
     ("fusion_textcnn", "text_textcnn", "add the image branch to the TextCNN text model"),
@@ -76,14 +69,18 @@ THROTTLE_BITS = {0x1: "gpu_idle", 0x2: "app_clock_setting", 0x4: "sw_power_cap",
                  0x20: "sw_thermal", 0x40: "hw_thermal", 0x80: "hw_power_brake"}
 
 
+# Per-model energy and F1 tables (Table 2 and the marginal comparisons)
+
 def num(frame, columns):
+    """Convert columns to numbers in place (missing columns become NaN)."""
     for c in columns:
         frame[c] = pd.to_numeric(frame[c], errors="coerce") if c in frame else np.nan
     return frame
 
 
 def per_seed_table(part):
-    train = part[(part.activity == "training") & (part.run_type == "final") & part.run_status.isin(DONE)]
+    """One row per final training run, with its linked test evaluation's energy."""
+    train = part[(part.activity == "training") & (part.run_type == "final") & part.run_status.isin(experiment.DONE)]
     evals = (part[(part.activity == "evaluation") & (part.run_status == "completed")]
              .sort_values("started_at").drop_duplicates("evaluated_experiment_id", keep="last")
              .set_index("evaluated_experiment_id"))
@@ -108,6 +105,7 @@ def per_seed_table(part):
 
 
 def model_table(per_seed):
+    """Per-model F1, energy, emissions and environmental indicators."""
     rows = []
     for model, g in per_seed.groupby("model", sort=False):
         f1 = g.test_macro_f1.astype(float)
@@ -142,6 +140,7 @@ def model_table(per_seed):
 
 
 def marginal_comparisons(t):
+    """Extra carbon per extra macro-F1 point for each design comparison."""
     s = t.set_index("model")
     rows = []
     for model, base, meaning in COMPARISONS:
@@ -161,6 +160,8 @@ def marginal_comparisons(t):
     return pd.DataFrame(rows)
 
 
+# 10x / 100x scaling estimates and storage
+
 def split_fixed_data(part):
     """Split each run's energy into a data-dependent part (training_loop_seconds / runtime_seconds,
     assuming roughly constant power) and a fixed part. Runs with no loop, like the idle baseline, are all fixed."""
@@ -175,6 +176,7 @@ def split_fixed_data(part):
 
 
 def scaling(part, method, search_configs=5):
+    """Energy and emissions at 1x, 10x and 100x data, plus the search sensitivity."""
     d = split_fixed_data(part)
     ci = method["carbon_intensity_gco2e_per_kwh"]
     ci_lo, ci_hi = method["carbon_intensity_range_gco2e_per_kwh"]
@@ -233,6 +235,7 @@ def scaling(part, method, search_configs=5):
 
 
 def storage(features_path, part):
+    """Feature cache, prediction and checkpoint sizes, scaled up."""
     paths = {"feature_cache": [Path(features_path)] if Path(features_path).exists() else [],
              "predictions": [], "checkpoints": []}
     for p in part.predictions_path.dropna():
@@ -250,6 +253,8 @@ def storage(features_path, part):
     return out
 
 
+# Did the machine stay the same for every run?
+
 def consistency(part, expected_to_vary=()):
     """Distinct values of every machine/software field. Fields in expected_to_vary (like git_commit
     across parts) are listed but not counted as a change."""
@@ -264,6 +269,7 @@ def consistency(part, expected_to_vary=()):
 
 
 def telemetry_per_run(part, telemetry_dir):
+    """Summarise the 1 Hz telemetry over each run's time window."""
     files = sorted(Path(telemetry_dir).glob("*.csv"))
     if not files:
         return None
@@ -299,12 +305,15 @@ def telemetry_per_run(part, telemetry_dir):
     return pd.DataFrame(rows) if rows else None  # no telemetry inside these runs
 
 
+# Figures
+
 def fig_energy_by_model(t, per_seed, out):
+    """Bar chart of energy per model, split into training and evaluation."""
     t = t.set_index("model").reindex([m for m in ORDER if m in set(t.model)])
     g = per_seed.groupby("model")[["train_energy_kwh", "eval_energy_kwh"]].sum().reindex(t.index)
     fig, ax = plt.subplots(figsize=(9, 0.55 * len(t) + 1.6))
     y = np.arange(len(t))[::-1]
-    colors = [COLORS.get(m, plotting.TEXT_2) for m in t.index]
+    colors = [plotting.MODEL_COLORS.get(m, plotting.TEXT_2) for m in t.index]
     ax.barh(y, g.train_energy_kwh * 1000, color=colors, height=0.6)
     ax.barh(y, g.eval_energy_kwh.fillna(0) * 1000, left=g.train_energy_kwh * 1000, color=colors, alpha=0.45,
             height=0.6, hatch="///", edgecolor="white")
@@ -325,6 +334,7 @@ def fig_energy_by_model(t, per_seed, out):
 
 
 def fig_scaling(sc, out):
+    """Bar charts of the scaling scenarios."""
     t = sc.iloc[:3]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.3, 1]})
     x = np.arange(len(t))
@@ -355,6 +365,7 @@ def fig_scaling(sc, out):
 
 
 def fig_machine(tel, out):
+    """GPU clock, temperature and power per run, to show the machine stayed the same."""
     if tel is None or tel.empty:
         return
     runs = tel[tel.activity.isin(["training", "evaluation", "feature_extraction"])].reset_index(drop=True)
@@ -364,7 +375,7 @@ def fig_machine(tel, out):
     for ax, col, label in [(axes[0], "gpu_sm_clock_mean_mhz", "Mean GPU SM clock (MHz)"),
                            (axes[1], "gpu_temp_mean_c", "Mean GPU temperature (°C)"),
                            (axes[2], "cpu_freq_mean_mhz", "Mean CPU frequency (MHz)")]:
-        colors = [COLORS.get(str(m), plotting.TEXT_2) for m in runs.model]
+        colors = [plotting.MODEL_COLORS.get(str(m), plotting.TEXT_2) for m in runs.model]
         ax.scatter(np.arange(len(runs)), runs[col], c=colors, s=22)
         v = runs[col].dropna()
         if len(v):
@@ -377,6 +388,7 @@ def fig_machine(tel, out):
 
 
 def main():
+    """Write every table and figure for one part, or for all parts."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", required=True)
     parser.add_argument("--member", default=None, help="only this member's runs (experiment-ID prefix)")
@@ -395,9 +407,10 @@ def main():
     plotting.apply_style()
     method = json.loads(Path(args.method).read_text())
 
+    # Records for this part (or every part), with the numeric columns parsed
     log = pd.read_csv(args.run_log, dtype={"experiment_id": str, "evaluated_experiment_id": str})
     if args.member:
-        log = log[log.experiment_id.str.startswith((f"{args.member}_", f"{args.member}-"))]
+        log = log[log.experiment_id.str.startswith(f"{args.member}_")]
     part = log.copy() if group else log[log.coursework_part.astype(str) == args.part].copy()
     if part.empty:
         raise SystemExit(f"No records for part {args.part} in {args.run_log}")
@@ -430,12 +443,14 @@ def main():
             t.to_csv(out / "model_dominance.csv", index=False)
             marginal_comparisons(t).to_csv(out / "marginal_comparisons.csv", index=False)
             fig_energy_by_model(t, per_seed, out)
+    # Scaling scenarios, for single parts and the group alike
     sc, by_stage = scaling(part, method, args.search_configs)
     sc.to_csv(out / "scaling_scenarios.csv", index=False)
     by_stage.to_csv(out / "scaling_by_stage.csv", index=False)
     fig_scaling(sc, out)
     (out / "storage_scaling.json").write_text(json.dumps(storage(args.features, part), indent=2) + "\n")
 
+    # Machine consistency, plus GPU telemetry where it overlaps the runs
     table, summary = consistency(part, expected_to_vary=("git_commit",) if group else ())
     if group:
         summary["git_commit_by_part"] = {str(k): sorted(set(v.dropna().astype(str)))

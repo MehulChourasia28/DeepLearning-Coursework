@@ -26,6 +26,7 @@ SOURCES = {  # member: (branch, record files)
     "Mehul": ("origin/Mehul", "logs/runs/", "summary.json"),
     "helitha": ("origin/helitha", "logs/runs/", "summary.json"),
 }
+# fields kept from each record (Aayan's run.json and the logger's summary.json share these names)
 COLUMNS = ["member", "branch", "branch_commit", "experiment_id", "coursework_part", "task", "run_type",
            "original_run_type", "activity", "workflow_stage", "model", "seed", "dataset_fraction",
            "epochs_completed", "batch_size", "execution_device", "cpu_model", "gpu_model", "ram_gb", "os",
@@ -37,23 +38,27 @@ COLUMNS = ["member", "branch", "branch_commit", "experiment_id", "coursework_par
 
 
 def git(*args):
+    """Run a git command and return its output."""
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
 def records(member, branch, prefix, filename):
+    """Read one member's run records straight from their branch."""
     commit = git("rev-parse", branch).strip()
     files = [f for f in git("ls-tree", "-r", "--name-only", branch, "--", prefix).splitlines()
-             if f.endswith("/" + filename) and f.count("/") == prefix.count("/") + 1]
+             if f.endswith("/" + filename) and f.count("/") == prefix.count("/") + 1]  # <prefix><run>/<file>
     for f in files:
         r = json.loads(git("show", f"{branch}:{f}"))
-        r.setdefault("workflow_stage", r.get("stage"))
+        r.setdefault("workflow_stage", r.get("stage"))  # Aayan's records call it "stage"
         yield {**{c: r.get(c) for c in COLUMNS}, "member": member, "branch": branch, "branch_commit": commit}
 
 
 def main():
+    """Import every member's runs and write the three tables."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out-dir", type=Path, default=Path("results/environment/other_hardware"))
     args = parser.parse_args()
+    # Every record from every branch, one row each
     rows = []
     for member, (branch, prefix, filename) in SOURCES.items():
         try:
@@ -73,6 +78,7 @@ def main():
     args.out_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out_dir / "teammate_runs.csv", index=False)
 
+    # Totals per member, part and stage, then the hardware each member used
     energy_cols = ["energy_kwh", "energy_kwh_low", "energy_kwh_high", "emissions_kgco2e",
                    "emissions_kgco2e_low", "emissions_kgco2e_high", "runtime_seconds"]
     for c in energy_cols:
