@@ -134,10 +134,19 @@ Mexico tweets. The C2 models never saw Mexico. On the *same* 127 rows, the diffe
 disaster for the first time. C2 actually trains on *more* rows than Part A (10,399 vs 9,601), so the gap is
 not explained by less data. 127 rows is a small sample, so read the gap together with the seed spread.
 
-## 5. Results
+## 5. Development results (Helitha's CPU laptop, before the UCL runs)
 
-The median-validation selection was recorded at 2026-11-29 17:26:39 UTC, before any Mexico evaluation
-(`results/selection/partC_event_shift_median_validation_selection.json`).
+> **These are development numbers, not the reported results.** The final Part C2 results come from the UCL
+> RTX 4070 Ti SUPER runs (member prefix `UCLGPU`, same design and code): see the README headline table and
+> `results/summary/event_shift/final/` (`summary.md`, `significance.md`, `decision_rule.md`,
+> `near_duplicate_sensitivity.md`). Their energy is in `results/environment/partC/`, and these laptop runs
+> count towards the group footprint in `results/environment/group_boundary.md`. The verdict is the same on
+> the UCL machine (hypothesis not supported), but stronger: there, event-balanced sampling is *significantly
+> below* plain fusion on Mexico (−1.7 points, paired bootstrap, Holm p = 0.028), and image-only and fusion
+> are level (0.771 vs 0.772).
+
+The median-validation selection for these runs was recorded at 2026-11-29 17:26:39 UTC, before any Mexico
+evaluation, on Helitha's branch (`origin/helitha`).
 
 | Model | California (val) macro-F1 | Mexico (test) macro-F1 | Mexico accuracy | Energy per run (Wh) |
 |---|---:|---:|---:|---:|
@@ -188,13 +197,15 @@ happen to be easier than the rest of Mexico: the selected C2 fusion run (seed 2)
 Mexico rows that were in the official train (839) and validation (148) splits. So the honest reading is that any benefit of seeing Mexico is below what this subset can measure, not
 that there is none.
 
-**Energy.** Part C used 5.12 Wh in total (range 3.87–6.95), about 0.62 gCO₂e at 122 g/kWh:
+**Energy (laptop development runs).** These Part C runs used 5.12 Wh in total (range 3.87–6.95), about
+0.62 gCO₂e at 122 g/kWh:
 
 - final training 4.99 Wh (16 runs);
 - debug 0.09 Wh (3 runs, two with estimated CPU energy before RAPL was made readable);
 - Mexico evaluation 0.04 Wh.
 
-Figures are in `results/environment/partC/`.
+They are listed per run in `results/environment/other_hardware/teammate_runs.csv`. The figures in
+`results/environment/partC/` are for the UCL runs.
 
 ## Credits
 

@@ -23,8 +23,7 @@ Output: results/summary/<task>/<run-type>/
   class_tradeoff_all.csv / class_tradeoff_all.png (Part B, when interventions exist for several models)
   training_composition.csv / .png, generalisation_gap.csv / .png, fusion_examples.* (Part C2, event_shift)
 
-Reads the group run-logger records in logs/runs/ (default; includes converted Part A runs), or the
-legacy results/runs/*/run.json with --source legacy. Test metrics come from the linked evaluation records.
+Reads the group run-logger records in logs/runs/. Test metrics come from the linked evaluation records.
 
 Example:
   python scripts/summarise.py --task informative --run-type final
@@ -78,26 +77,10 @@ def config_label(run):
     return name
 
 
-def load_legacy_runs(results_dir, task, run_type, member):
-    """Pre-logger records: results/runs/<ID>/run.json (Part A, crisismmd/tracking.py)."""
-    runs = []
-    for path in sorted((results_dir / "runs").glob("*/run.json")):
-        run = json.loads(path.read_text())
-        if (run.get("task") != task or run.get("run_type") != run_type or run.get("status") not in DONE
-                or (member and run.get("member") != member)):
-            continue
-        run["dir"] = path.parent
-        run["pred_dirs"] = {"valid": path.parent, "test": path.parent}
-        run["metrics"] = json.loads((path.parent / "metrics.json").read_text())
-        runs.append(run)
-    return runs
-
-
 def load_logged_runs(log_root, task, run_type, member):
     """Group run-logger records: logs/runs/<id>/summary.json, test metrics from the linked evaluation record.
 
-    Works for new runs (artefacts in logs/runs/<id>/) and converted legacy runs (artefacts stay in
-    results/runs/<ID>/, found through predictions_path).
+    Artefacts are found through each record's predictions_path.
     """
     task_name = experiment.TASK_NAMES[task]
     records = [json.loads(p.read_text()) for p in sorted(Path(log_root).glob("*/summary.json"))]
@@ -136,9 +119,8 @@ def load_logged_runs(log_root, task, run_type, member):
     return runs
 
 
-def load_runs(source, results_dir, task, run_type, member):
-    runs = (load_logged_runs(experiment.LOG_ROOT, task, run_type, member) if source == "logs"
-            else load_legacy_runs(results_dir, task, run_type, member))
+def load_runs(task, run_type, member):
+    runs = load_logged_runs(experiment.LOG_ROOT, task, run_type, member)
     for run in runs:
         run["config_key"], run["config_label"] = config_key(run), config_label(run)
     # If a configuration/seed was run more than once, keep the latest and report the others.
@@ -697,13 +679,11 @@ def main():
                         help="Part B: plain cross-entropy fusion config for the class trade-off")
     parser.add_argument("--imbalance-config", default="fusion_textcnn_weighted_loss",
                         help="Part B: imbalance-intervention config (trade-off chart and error examples)")
-    parser.add_argument("--source", default="logs", choices=["logs", "legacy"],
-                        help="logs = group run-logger records in logs/runs (default); legacy = results/runs/*/run.json")
     args = parser.parse_args()
     args.results_dir, args.data_root = args.results_dir.resolve(), args.data_root.resolve()
     experiment.enter_repo_root()
 
-    runs = load_runs(args.source, args.results_dir, args.task, args.run_type, args.member)
+    runs = load_runs(args.task, args.run_type, args.member)
     if not runs:
         raise SystemExit(f"no completed {args.run_type} runs for task {args.task}")
     split = "test" if all("test" in r["metrics"] for r in runs) else "valid"
