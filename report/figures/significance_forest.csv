@@ -1,0 +1,27 @@
+task,family,label,delta_macro_f1,ci95_low,ci95_high,p_holm,significant_5pct_holm
+Task A,primary,Fusion vs Text,6.1,4.59,7.59,0.0,True
+Task A,primary,Fusion vs Image,6.83,4.85,8.84,0.0,True
+Task A,primary,Fusion (BiLSTM) vs Text (BiLSTM),5.87,4.45,7.29,0.0,True
+Task A,primary,Fusion (BiLSTM) vs Image,6.36,4.29,8.41,0.0,True
+Task A,primary,Fusion (BiLSTM) vs Fusion,-0.46,-1.4,0.48,1.0,False
+Task A,primary,Text (BiLSTM) vs Text,-0.23,-1.38,0.92,1.0,False
+Task A,primary,Text vs Image,0.72,-1.94,3.38,1.0,False
+Task B,primary,Fusion + WL vs Fusion,3.69,-0.41,7.69,0.08,False
+Task B,primary,Fusion vs Text,16.22,12.11,20.54,0.0,True
+Task B,primary,Fusion vs Image,8.47,4.4,12.7,0.0,True
+Task B,primary,Text vs Image,-7.75,-11.1,-4.3,0.0,True
+Task B,secondary,Text + WL vs Text,3.25,0.42,6.3,0.11,False
+Task B,secondary,Image + WL vs Image,1.31,-2.77,5.18,1.0,False
+Task B,secondary,Fusion + WS vs Fusion,2.37,-1.59,6.07,1.0,False
+Task B,secondary,Fusion + WS vs Fusion + WL,-1.31,-5.25,2.52,1.0,False
+Task B,secondary,Fusion (BiLSTM) vs Fusion,-1.13,-7.31,4.58,1.0,False
+Task B,secondary,Text (BiLSTM) vs Text,0.9,-1.31,3.14,1.0,False
+Task C (Mexico),primary,Fusion + balanced vs Fusion,-1.73,-3.13,-0.37,0.03,True
+Task C (Mexico),primary,Fusion + balanced vs Fusion + uniform,0.34,-1.01,1.66,0.62,False
+Task C (Mexico),primary,Fusion + uniform vs Fusion,-2.07,-3.31,-0.83,0.0,True
+Task C (Mexico),secondary,Fusion vs Text,11.58,9.31,13.77,0.0,True
+Task C (Mexico),secondary,Fusion vs Image,0.07,-2.34,2.52,0.95,False
+Task C (Mexico),secondary,Image vs Text,11.51,8.09,14.89,0.0,True
+Task C (Mexico),secondary,Image + balanced vs Image,1.39,0.31,2.49,0.03,True
+Task C (Mexico),secondary,Fusion (BiLSTM) vs Fusion,-1.9,-3.34,-0.45,0.03,True
+Task C (Mexico),secondary,Text (BiLSTM) vs Text,-2.27,-3.87,-0.69,0.02,True

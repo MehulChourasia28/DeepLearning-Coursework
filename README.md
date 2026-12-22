@@ -238,6 +238,7 @@ envs/                           Pinned environment for the UCL runs
 docs/                           Part C2 design
 logs/                           Run records (see section 7)
 results/                        Generated tables and figures
+report/figures/                 Every figure in the report and make_figures.py, which draws them
 checkpoints/                    Selected checkpoint of every model, per part
 data/                           Dataset and feature cache (not in Git)
 requirements.txt                Group environment (pip)
@@ -288,6 +289,7 @@ python scripts/import_teammate_runs.py
 python scripts/group_boundary.py
 python scripts/complementarity_figures.py                             # -> results/summary/complementarity/
 python scripts/appendix_figures.py                                    # -> results/summary/appendix/
+python report/figures/make_figures.py                                 # every report figure -> report/figures/
 ```
 
 ### 5.1 Configuration

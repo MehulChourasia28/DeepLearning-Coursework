@@ -1,0 +1,11 @@
+task,model,seed,tn,fp,fn,tp
+A,text_textcnn,1,341,163,112,918
+A,text_bilstm,0,352,152,110,920
+A,image,0,336,168,106,924
+A,fusion_textcnn,0,418,86,84,946
+A,fusion_bilstm,1,407,97,113,917
+C,text_textcnn,0,203,108,256,547
+C,image,2,182,129,65,738
+C,fusion_textcnn,2,204,107,97,706
+C,fusion_textcnn_event_balanced,2,199,112,97,706
+C,fusion_textcnn_uniform_resample,1,175,136,68,735
