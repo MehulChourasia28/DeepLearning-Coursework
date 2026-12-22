@@ -1,4 +1,4 @@
-# CrisisMMD Deep Learning Coursework
+# CrisisMMD Deep Learning Coursework - Team 1
 
 We trained text-only, image-only and fusion classifiers on CrisisMMD v2.0 tweets from seven 2017 disasters,
 for three tasks: informative vs not informative (Part A), five humanitarian categories with a class-imbalance
