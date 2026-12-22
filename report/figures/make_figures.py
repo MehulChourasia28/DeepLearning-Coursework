@@ -37,6 +37,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
+from matplotlib.transforms import Bbox  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -62,6 +63,11 @@ LABEL_NAMES = {
     "other_relevant_information": "other relevant",
     "not_humanitarian": "not humanitarian",
 }
+
+
+def whole(fig):
+    """Save the whole canvas (no tight cropping), so the printed size is exactly the figure size."""
+    return Bbox.from_bounds(0, 0, *fig.get_size_inches())
 
 
 def style():
@@ -123,9 +129,10 @@ def per_class(frame, classes):
 # ---------------------------------------------------------------- Fig. 1
 
 def architecture(out, **_):
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.88, 1.45))
-    ax.set_xlim(0, 10.6)
-    ax.set_ylim(0, 2.6)
+    fig = plt.figure(figsize=(TEXT_WIDTH * 0.88, 1.15))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(-0.03, 10.4)
+    ax.set_ylim(0.1, 2.52)
     ax.axis("off")
 
     def box(x, y, w, text):
@@ -155,7 +162,7 @@ def architecture(out, **_):
     arrow(5.2, bottom + 0.31, 6.2, middle + 0.12, "512-d", offset=(0.05, -0.3))
     arrow(7.4, middle + 0.31, 7.95, middle + 0.31)
     arrow(8.95, middle + 0.31, 9.5, middle + 0.31)
-    fig.savefig(out)
+    fig.savefig(out, bbox_inches=whole(fig))
     plt.close(fig)
 
 
@@ -172,7 +179,8 @@ def example_grid(rows, out, data_root, ncols, size, caption, wrap, max_lines=3, 
         return
     nrows = int(np.ceil(len(rows) / ncols))
     fig = plt.figure(figsize=size)
-    grid = fig.add_gridspec(nrows * 2, ncols, height_ratios=[1.0, text_height] * nrows, hspace=0.06, wspace=0.12)
+    grid = fig.add_gridspec(nrows * 2, ncols, height_ratios=[1.0, text_height] * nrows, hspace=0.04, wspace=0.1,
+                            left=0, right=1, top=1, bottom=0)
     line = 7.5 * 1.2  # points per caption line
     for k, (_, row) in enumerate(rows.iterrows()):
         r, c = divmod(k, ncols)
@@ -190,7 +198,7 @@ def example_grid(rows, out, data_root, ncols, size, caption, wrap, max_lines=3, 
         text_ax.annotate(caption(row), (0.5, 0.97), xycoords="axes fraction", textcoords="offset points",
                          xytext=(0, -line * (tweet.count("\n") + 1) - 3), ha="center", va="top",
                          fontsize=7.5, linespacing=1.2)
-    fig.savefig(out)
+    fig.savefig(out, bbox_inches=whole(fig))
     plt.close(fig)
 
 
@@ -203,7 +211,7 @@ def taskA_examples(out, data_root, **_):
         return (f"True: {LABEL_NAMES[r['label']]}   Fusion: {LABEL_NAMES[r['fusion_pred']]}\n"
                 f"Text: {LABEL_NAMES[r['text_pred']]}   Image: {LABEL_NAMES[r['image_pred']]}")
 
-    example_grid(rows, out, data_root, 3, (TEXT_WIDTH * 0.86, 4.6), caption, wrap=28)
+    example_grid(rows, out, data_root, 3, (TEXT_WIDTH * 0.86, 3.35), caption, wrap=28, text_height=0.75)
 
 
 def taskB_errors(out, data_root, **_):
@@ -213,8 +221,8 @@ def taskB_errors(out, data_root, **_):
     def caption(r):
         return f"True: {LABEL_NAMES[r['label']]}\nPred.: {LABEL_NAMES[r['pred']]}"
 
-    example_grid(rows, out, data_root, 4, (TEXT_WIDTH * 0.9, 2.6), caption, wrap=22, max_lines=5,
-                 text_height=1.0)
+    example_grid(rows, out, data_root, 4, (TEXT_WIDTH * 0.9, 2.2), caption, wrap=22, max_lines=5,
+                 text_height=0.79)
 
 
 # ---------------------------------------------------------------- Fig. 4
@@ -222,7 +230,7 @@ def taskB_errors(out, data_root, **_):
 def taskB_confusion(out, member, **_):
     panels = [("fusion_textcnn", "(a) Fusion, cross-entropy"),
               ("fusion_textcnn_weighted_loss", "(b) Fusion, class-weighted loss")]
-    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.82, 2.55), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.82, 2.3), constrained_layout=True)
     for ax, (model, title) in zip(axes, panels):
         frame = predictions(member, "B", model, selected_seed("B", model))
         counts = pd.crosstab(pd.Categorical(frame["label"], B_CLASSES),
@@ -241,7 +249,7 @@ def taskB_confusion(out, member, **_):
         ax.set_title(title, pad=4)
         ax.set_xlabel("Predicted class")
     axes[0].set_ylabel("True class")
-    fig.savefig(out)
+    fig.savefig(out, bbox_inches=whole(fig))
     plt.close(fig)
 
 
@@ -257,7 +265,7 @@ def taskB_tradeoff(out, member, **_):
                         "Test precision": (precision.mean(0), precision.std(0, ddof=1))}
     labels = [f"{name}\n({n:,})" for name, n in zip(B_SHORT, B_TRAIN)]
     x = np.arange(5)
-    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.84, 1.75), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.84, 1.4), constrained_layout=True)
     for ax, metric in zip(axes, ("Test recall", "Test precision")):
         for k, (model, colour, name) in enumerate((("fusion_textcnn", TEXT, "Cross-entropy"),
                                                    ("fusion_textcnn_weighted_loss", FUSION, "Class-weighted"))):
@@ -269,7 +277,7 @@ def taskB_tradeoff(out, member, **_):
         ax.set_ylim(0, 1.0)
         ax.set_ylabel(metric)
     handles, names = axes[0].get_legend_handles_labels()
-    fig.legend(handles, names, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
+    fig.legend(handles, names, loc="outside upper center", ncol=2, frameon=False)
     fig.savefig(out)
     plt.close(fig)
 
@@ -286,7 +294,7 @@ def taskC_results(out, **_):
               ("fusion_textcnn_event_balanced", "Fusion, event-bal.", BALANCED),
               ("fusion_textcnn_uniform_resample", "Fusion, uniform", UNIFORM)]
 
-    fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.92, 2.1), constrained_layout=True,
+    fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.92, 1.8), constrained_layout=True,
                                       gridspec_kw={"width_ratios": [1, 1.35]})
     x = np.arange(len(events))
     for k, (row, colour) in enumerate(zip(composition.itertuples(index=False), (TEXT, BALANCED))):
@@ -333,7 +341,7 @@ def energy_stage_scaling(out, **_):
     scaling = pd.read_csv(ROOT / "results" / "environment" / "all_parts" / "scaling_scenarios.csv")
     scaling = scaling[scaling["runs"] == scaling["runs"].iloc[0]].head(3)
 
-    fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.92, 2.05), constrained_layout=True,
+    fig, (left, right) = plt.subplots(1, 2, figsize=(TEXT_WIDTH * 0.92, 1.62), constrained_layout=True,
                                       gridspec_kw={"width_ratios": [1.25, 1]})
     y = np.arange(len(stages))[::-1]
     for yi, (key, _) in zip(y, stages):
@@ -413,7 +421,7 @@ KIND = {"text": ("^", TEXT), "image": ("s", IMAGE), "fusion": ("o", FUSION)}
 
 
 def energy_vs_f1(out, **_):
-    fig, axes = plt.subplots(1, 3, figsize=(TEXT_WIDTH * 0.94, 2.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(TEXT_WIDTH * 0.94, 1.72), constrained_layout=True)
     for ax, part in zip(axes, "ABC"):
         table = pd.read_csv(ROOT / "results" / "environment" / f"part{part}" / "environmental_indicators.csv")
         table = table.set_index("Model")
