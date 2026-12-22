@@ -228,12 +228,14 @@ scripts/
 ├── energy_figures.py           Energy figures and indicators
 ├── env_report.py               Scaling, dominance, machine consistency
 ├── import_teammate_runs.py     Teammates' runs from their branches
-└── group_boundary.py           Group energy footprint
+├── group_boundary.py           Group energy footprint
+├── complementarity_figures.py  Report: how often text and image are right on the same tweet
+└── appendix_figures.py         Report: confusion matrices and significance forest plot
 templates/                      Run configs and measurement method
 tests/                          Unit tests, no data or GPU needed
 ucl/                            Setup and launch scripts for the UCL machine
 envs/                           Pinned environment for the UCL runs
-docs/                           Coursework brief, guidance, Part C2 design
+docs/                           Part C2 design
 logs/                           Run records (see section 7)
 results/                        Generated tables and figures
 checkpoints/                    Selected checkpoint of every model, per part
@@ -284,6 +286,8 @@ python scripts/energy_figures.py --part A --member UCLGPU             # also B, 
 python scripts/env_report.py --part A --member UCLGPU                 # also B, C, all
 python scripts/import_teammate_runs.py
 python scripts/group_boundary.py
+python scripts/complementarity_figures.py                             # -> results/summary/complementarity/
+python scripts/appendix_figures.py                                    # -> results/summary/appendix/
 ```
 
 ### 5.1 Configuration
